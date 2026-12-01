@@ -46,7 +46,7 @@ export default function FarmLevelDialog({ onLevelClaimed }: { onLevelClaimed?: (
       if (snapshot) {
         onLevelClaimed?.(snapshot.farm.id, snapshot.farm.progression!.level);
         setMessage(
-          `Level ${snapshot.farm.progression!.level} reached! Unlocked: ${LEVEL_UNLOCKS[snapshot.farm.progression!.level]}.${snapshot.farm.progression!.level === HAPPINESS_MANAGEMENT_LEVEL ? " Your farmer now needs occasional treats to stay happy. Catch a fish and feed him to boost happiness." : ""}`
+          `Level ${snapshot.farm.progression!.level} reached!${LEVEL_UNLOCKS[snapshot.farm.progression!.level] ? ` Unlocked: ${LEVEL_UNLOCKS[snapshot.farm.progression!.level]}.` : ""}${snapshot.farm.progression!.level === HAPPINESS_MANAGEMENT_LEVEL ? " Your farmer now needs occasional treats to stay happy. Catch a fish and feed him to boost happiness." : ""}`
         );
       }
     } catch (cause) {
@@ -91,19 +91,20 @@ export default function FarmLevelDialog({ onLevelClaimed }: { onLevelClaimed?: (
           </header>
           <div className={styles["market-dialog-body"]}>
             <Dialog.Description>
-              {progress.upcoming ? "You’ve reached the highest available farm level." : "Complete the requirements, then claim your next level."}
+              {progress.upcoming ? "Level 13 is not available yet. Your progress is being recorded." : "Complete the requirements, then claim your next level."}
             </Dialog.Description>
             {message && <p role="status">{message}</p>}
+            {progress.requirements.length > 0 && <>
             {!progress.upcoming && <>
             <h3>
               Level {progress.nextLevel} · {LEVEL_NAMES[progress.nextLevel]}
             </h3>
-            <h4>New features</h4>
+            {!!LEVEL_UNLOCK_ITEMS[progress.nextLevel]?.length && <><h4>New features</h4>
             <ul aria-label="Level unlocks">
               {LEVEL_UNLOCK_ITEMS[progress.nextLevel]?.map(unlock => (
                 <li key={unlock}>{unlock}</li>
               ))}
-            </ul>
+            </ul></>}
             {progress.nextLevel === HAPPINESS_MANAGEMENT_LEVEL && (
               <p>
                 From level 4, happiness will decrease normally. Catch fish and
@@ -111,6 +112,7 @@ export default function FarmLevelDialog({ onLevelClaimed }: { onLevelClaimed?: (
                 every 8 hours.
               </p>
             )}
+            </>}
             <h4>Requirements to reach level {progress.nextLevel}</h4>
             {progress.level === 1 && (
               <p>
@@ -167,7 +169,7 @@ export default function FarmLevelDialog({ onLevelClaimed }: { onLevelClaimed?: (
                   : "These are lifetime achievements; previously sold goods and completed deliveries are not charged again."}
               </p>
             )}
-            <button
+            {!progress.upcoming && <button
               className={`${styles["level-claim-button"]} ${actionStyles.button}` }
               disabled={pending || !progress.canClaim}
               onClick={() => {
@@ -180,7 +182,7 @@ export default function FarmLevelDialog({ onLevelClaimed }: { onLevelClaimed?: (
               {pending
                 ? "Claiming level…"
                 : `Claim level ${progress.nextLevel}`}
-            </span></button>
+            </span></button>}
             </>}
           </div>
         </Dialog.Content>

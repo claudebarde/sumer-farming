@@ -1,3 +1,4 @@
+import { readLevel12Work } from "./level12History";
 import { readLevel11Work } from "./level11History";
 import { readPlayerPoints, readConstructionAwards } from "./playerPoints";
 import { settleZigguratRewards } from "./zigguratRewards";
@@ -85,6 +86,7 @@ export const readFarmSnapshot = async (
       id: farmCrops.id,
       cropKey: farmCrops.cropKey,
       decayEligible: farmCrops.decayEligible,
+      festivalGrowth: farmCrops.festivalGrowth,
       column: farmCrops.column,
       row: farmCrops.row,
       sowingStartedAt: farmCrops.sowingStartedAt,
@@ -133,7 +135,9 @@ export const readFarmSnapshot = async (
   // Re-arm immediately on every material-changing command's returned snapshot,
   // even if no browser observes the intermediate insufficient-material state.
   const ready = readyBuildings({ inventory, groundItems, buildings }, currentFarm.level);
-  const workStats = await readLevel11Work(transaction, currentFarm);
+  const workStats = currentFarm.level === 12
+    ? await readLevel12Work(transaction, currentFarm)
+    : await readLevel11Work(transaction, currentFarm);
   const announced = workStats.buildingReadyAnnounced ?? [];
   const retained = announced.filter(building => ready.includes(building));
   const progressionStats = retained.length === announced.length ? workStats

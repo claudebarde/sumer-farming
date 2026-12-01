@@ -172,7 +172,7 @@ export const createMarketSellOrder = (
 
           if (
             !MARKET_ITEM_DEFINITIONS[input.itemKey].playerMarket
-              .canCreateSellOrder || (input.itemKey === "dates" && farm.level < 9)
+              .canCreateSellOrder || ((input.itemKey === "wool" || input.itemKey === "yarn") && farm.level < 12) || (input.itemKey === "dates" && farm.level < 9)
           ) {
             return {
               type: "rule_error",

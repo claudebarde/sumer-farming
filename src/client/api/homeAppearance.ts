@@ -20,3 +20,10 @@ export const sendHomeFurniture = async (revision: number, items: readonly import
   }
   return FarmSnapshotSchema.parse(data);
 };
+
+export const sendCraftFurniture = async (key: import("../../game-data/homeFurniture").CraftedFurnitureKey) => {
+  const response = await fetch(`/api/home-furniture/craft/${key}`, { method: "POST", headers: developmentPlayerHeaders() });
+  const data = await response.json();
+  if (!response.ok) throw new Error((data as { error?: { message?: string } }).error?.message ?? "Could not craft the furnishing.");
+  return FarmSnapshotSchema.parse(data);
+};

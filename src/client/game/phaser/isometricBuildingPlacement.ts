@@ -9,9 +9,9 @@ import { granaryLimitForLevel } from "../../../game-data/progression";
 import { plantingBlocker } from "./isometricPlanting";
 import { isClearableScenery } from "../../../game-data/farmObjects";
 
-export type PlaceableBuilding = "sheepPen" | "oilMill" | "granary" | "mill" | "breadOven" | "brewery" | "smallShrine" | "warehouse";
-export const constructionNames = { sheepPen: "sheep pen", oilMill: "oil mill", granary: "granary", mill: "mill", breadOven: "bread oven", brewery: "brewery", smallShrine: "small shrine", warehouse: "warehouse" } as const;
-export const constructionCommands = { sheepPen: "build_sheep_pen", oilMill: "build_oil_mill", granary: "build_granary", mill: "build_mill", breadOven: "build_bread_oven", brewery: "build_brewery", smallShrine: "build_small_shrine", warehouse: "build_warehouse" } as const;
+export type PlaceableBuilding = "butcherWorkshop" | "spinningWorkshop" | "sheepPen" | "oilMill" | "granary" | "mill" | "breadOven" | "brewery" | "smallShrine" | "warehouse";
+export const constructionNames = { butcherWorkshop: "butcher’s workshop", spinningWorkshop: "spinning workshop", sheepPen: "sheep pen", oilMill: "oil mill", granary: "granary", mill: "mill", breadOven: "bread oven", brewery: "brewery", smallShrine: "small shrine", warehouse: "warehouse" } as const;
+export const constructionCommands = { butcherWorkshop: "build_butcher_workshop", spinningWorkshop: "build_spinning_workshop", sheepPen: "build_sheep_pen", oilMill: "build_oil_mill", granary: "build_granary", mill: "build_mill", breadOven: "build_bread_oven", brewery: "build_brewery", smallShrine: "build_small_shrine", warehouse: "build_warehouse" } as const;
 export const constructionSummary = (type: PlaceableBuilding) => {
   const definition = FARM_BUILDING_DEFINITIONS[type];
   return `Build ${constructionNames[type]} · ${buildingShekelCost(type) ? `${buildingShekelCost(type)} shekels · ` : ""}${Object.entries(definition.materials).map(([key, quantity]) => `${quantity} ${key === "bakingTools" ? "baking tools" : key === "brewingVessels" ? "brewing jars" : key}`).join(" · ")} · ${definition.constructionDurationMs / 60000} minutes`;
@@ -24,7 +24,7 @@ const availableMaterials = (snapshot: FarmSnapshot) => ({
 });
 /** Non-material status; material shortages are already shown by the requirement rows. */
 export const buildingAvailabilityBlocker = (snapshot: FarmSnapshot, now: number, type: PlaceableBuilding): string | null => {
-  const unlock = { sheepPen: 12, oilMill: 10, granary: 2, mill: 5, breadOven: 6, brewery: 6, smallShrine: 8, warehouse: 8 }[type];
+  const unlock = { butcherWorkshop: 13, spinningWorkshop: 12, sheepPen: 12, oilMill: 10, granary: 2, mill: 5, breadOven: 6, brewery: 6, smallShrine: 8, warehouse: 8 }[type];
   if ((snapshot.farm.progression?.level ?? 1) < unlock) return `Unlock at level ${unlock}`;
   if (snapshot.buildings.filter(b => b.type === type).length >= (type === "granary" ? granaryLimitForLevel(snapshot.farm.progression?.level ?? 1) : 1)) return "Already built";
   if (snapshot.farm.carriedItem) return "Empty the farmer’s hands first.";

@@ -1,3 +1,4 @@
+import { isCraftedFurniture } from "../../game-data/homeFurniture";
 import { advanceFarmLifecycle } from "./farmLifecycle";
 import { ACHIEVEMENT_TREASURES } from "../../game-data/achievementTreasures";
 import { SaveFurnitureSchema } from "../../schemas/homeFurniture";
@@ -14,7 +15,7 @@ export const saveHomeAppearance = (db: Database, playerId: string, input: HomeAp
   const farm = await advanceFarmLifecycle(tx, loaded, new Date());
   const snapshot = await readFarmSnapshot(tx, farm, false);
   if ((snapshot.farm.progression?.level ?? 1) < 9) return { ok: false as const, message: "Home customization unlocks at level 9." };
-  const [updated] = await tx.update(farms).set({ homeAppearance: { ...appearance, visibility: farm.homeAppearance.visibility, furniture: farm.homeAppearance.furniture, furnitureRevision: farm.homeAppearance.furnitureRevision }, version: sql`${farms.version}+1`, updatedAt: new Date() }).where(eq(farms.id, farm.id)).returning();
+  const [updated] = await tx.update(farms).set({ homeAppearance: { ...appearance, visibility: farm.homeAppearance.visibility, furniture: farm.homeAppearance.furniture, furnitureRevision: farm.homeAppearance.furnitureRevision, craftedFurniture: farm.homeAppearance.craftedFurniture }, version: sql`${farms.version}+1`, updatedAt: new Date() }).where(eq(farms.id, farm.id)).returning();
   return { ok: true as const, snapshot: await readFarmSnapshot(tx, updated!, false) };
 });
 
@@ -34,6 +35,8 @@ export const saveHomeFurniture = (db: Database, playerId: string, input: unknown
   }
   if (!farm.progressionStats.attendance?.unlocked && command.items.some(item => item.key === "potted-myrtle"))
     return { ok: false as const, message: "Earn five consecutive active days to place the myrtle." };
+  if (command.items.some(item => isCraftedFurniture(item.key) && !farm.homeAppearance.craftedFurniture?.includes(item.key)))
+    return { ok: false as const, message: "Craft this furnishing before placing it." };
   const earned = farm.progressionStats.achievementTreasures ?? [];
   if (command.items.some(item => ACHIEVEMENT_TREASURES.some(reward => reward.id === item.key && !earned.includes(reward.id))))
     return { ok: false as const, message: "This achievement item is still locked." };

@@ -162,3 +162,12 @@ it.each([
   expect(repeated.millGoods).toEqual(done.millGoods);
   expect(repeated.progressionStats.processedBarley).toBe(done.progressionStats.processedBarley);
 });
+
+it.each(["farmer", "donkey"] as const)("rejects %s oil production without completed warehouse capacity", async worker => {
+  const f = await fixture();
+  // Keep seed stock deliberately to exercise output protection independently of ingredients.
+  await db.delete(farmBuildings).where(eq(farmBuildings.id, f.warehouse.id));
+  await expect(Effect.runPromise(startMilling(db, await f.command(worker)))).rejects.toThrow("No storage");
+  expect((await f.read()).buildings.find(b => b.id === f.mill.id)?.emptyBeerJars).toBe(3);
+  expect((await f.read()).farm.milling).toBeNull();
+});

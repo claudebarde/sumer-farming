@@ -505,6 +505,41 @@
       "when": 1794903270711,
       "tag": "0071_lamb-purchases",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1795619399063,
+      "tag": "0072_spinning-workshop",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1795800000000,
+      "tag": "0073_festival-registration",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1795900000000,
+      "tag": "0074_festival-growth",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1796048894270,
+      "tag": "0075_level-13-progression",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1796140484399,
+      "tag": "0076_butcher-workshop",
+      "breakpoints": true
     }
   ]
 }

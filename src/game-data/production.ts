@@ -9,8 +9,9 @@ import { BatchPlantingSchema } from "./batchPlanting";
 import { PorterSchema } from "./porter";
 import { BuildingUpgradesSchema } from "./buildingUpgrades";
 
+export const SPINNING_RECIPE = { wool: 2, output: 1, durationMs: 2 * 60_000 } as const;
 export const BREAD_RECIPE = { flour: 2, output: 2, durationMs: 5 * 60_000 } as const;
-export const ProductionStackSchema = z.object({ itemKey: z.enum(["beer", "bread", "oil"]), quantity: z.int().positive() });
+export const ProductionStackSchema = z.object({ itemKey: z.enum(["beer", "bread", "oil", "yarn"]), quantity: z.int().positive() });
 export const ProductionStateSchema = z.object({
   livestock: LivestockSchema.optional(),
   cooking: CookingSchema.nullable().optional(),
@@ -34,6 +35,7 @@ export const ProductionStateSchema = z.object({
   planting: BatchPlantingSchema.nullable().optional(),
   pending: z.record(z.string(), ProductionStackSchema),
   delivery: ProductionStackSchema.extend({ buildingId: z.uuid() }).nullable(),
+  spinning: z.record(z.string(), z.object({ preparation: ProductionJourneySchema, startedAt: z.iso.datetime(), completesAt: z.iso.datetime(), output: z.int().positive() })).optional(),
   baking: z.record(z.string(), z.object({ preparation: ProductionJourneySchema.optional(), startedAt: z.iso.datetime(), completesAt: z.iso.datetime(), output: z.int().positive() }))
 });
 export type ProductionState = z.infer<typeof ProductionStateSchema>;

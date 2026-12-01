@@ -1,3 +1,5 @@
+import butcherWorkshop from '../../../assets/sprite_assets/pngs/v2/isometric-test/sheep/butcher-workshop/idle.png';
+import spinningWorkshop from '../../../assets/sprite_assets/pngs/v2/isometric-test/wool-workshop/wool-spinning-workshop-idle.png';
 import sheepPen from '../../../assets/sprite_assets/pngs/v2/isometric-test/sheep/sheep-pen-empty-test.png';
 import barleyStand from '../../../assets/sprite_assets/pngs/v2/isometric-test/market-barley-isometric.webp';
 import bakingStand from '../../../assets/sprite_assets/pngs/v2/isometric-test/market-baking-isometric.webp';
@@ -39,6 +41,8 @@ export const RULE_ARTWORK: Readonly<Record<string, { src: string; alt: string }>
   'bread-oven': { src: oven, alt: 'Bread oven' },
   brewery: { src: brewery, alt: 'Brewery' },
   'small-shrine': { src: shrine, alt: 'Small shrine' },
+  'butcher-workshop': { src: butcherWorkshop, alt: 'Butcher’s workshop' },
+  'spinning-workshop': { src: spinningWorkshop, alt: 'Spinning workshop' },
   'sheep-pen': { src: sheepPen, alt: 'Sheep pen' },
   warehouse: { src: warehouse, alt: 'Warehouse' },
   kitchen: { src: kitchen, alt: 'Kitchen' },

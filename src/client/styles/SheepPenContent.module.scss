@@ -20,8 +20,8 @@
 .feeding {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
+  justify-content: space-evenly;
+  gap: 12px;
   padding: 8px 0;
   margin-bottom: 8px;
   border-top: 1px solid #dec28d;
@@ -46,4 +46,26 @@
   font-weight: bold;
   line-height: 18px;
   text-align: center;
+}
+
+.growth.growth {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+  font-size: .75em;
+  span { flex: 0 0 auto; }
+  progress { flex: 1; min-width: 0; }
+}
+
+.timer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  > span { text-align: center; }
+}
+@media (max-width: 480px) {
+  .timer { flex-direction: column; gap: 4px; }
 }

@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { FarmSnapshotSchema } from "../../src/schemas/farm";
 import { buildingDemolitionReason, withoutBuildingState } from "../../src/game-core/farm/buildingDemolition";
+import { millStorageReserved, millStorageAvailable } from "../../src/game-core/farm/millStorage";
 
 const id = "00000000-0000-4000-8000-000000000001";
 const snapshot = () => FarmSnapshotSchema.parse({ created: false, player: { shekelBalance: 0 },
@@ -8,6 +9,31 @@ const snapshot = () => FarmSnapshotSchema.parse({ created: false, player: { shek
   inventory: [], objects: [], groundItems: [], crops: [], improvements: [],
   buildings: [{ id, type: "granary", column: 5, row: 3, storedBarley: 0, brewingBarley: 0, brewingWater: 0, emptyBeerJars: 0, beerReadyAt: null, beerServed: 0,
     startedAt: new Date(0).toISOString(), completesAt: new Date(1).toISOString() }] });
+
+it("keeps oil storage reserved through production, the output pile and delivery", () => {
+  const s = snapshot(); s.buildings[0]!.type = "warehouse";
+  s.farm.production.donkeyMilling = { buildingId: "oil-mill", recipe: "oil", worker: "donkey", startedAt: new Date(50).toISOString(), completesAt: new Date(200).toISOString(), barley: 0, output: 3 };
+  expect(millStorageReserved(s.farm, "oil")).toBe(3);
+  expect(buildingDemolitionReason(s, id, 100)).not.toBeNull();
+  s.farm.production.donkeyMilling = null;
+  s.farm.production.pending["oil-mill"] = { itemKey: "oil", quantity: 3 };
+  expect(millStorageAvailable(s, "oil", 100)).toBe(7);
+  expect(buildingDemolitionReason(s, id, 100)).not.toBeNull();
+  delete s.farm.production.pending["oil-mill"];
+  s.farm.production.delivery = { buildingId: "oil-mill", itemKey: "oil", quantity: 3 };
+  expect(millStorageReserved(s.farm, "oil")).toBe(3);
+  expect(buildingDemolitionReason(s, id, 100)).not.toBeNull();
+  s.farm.production.delivery = null;
+  expect(buildingDemolitionReason(s, id, 100)).toBeNull();
+});
+
+it("allows farm-compatible production to use the farm after warehouse demolition", () => {
+  const s = snapshot(); s.buildings[0]!.type = "warehouse";
+  s.farm.production.donkeyMilling = { buildingId: "mill", recipe: "flour", worker: "donkey", startedAt: new Date(50).toISOString(), completesAt: new Date(200).toISOString(), barley: 2, output: 1 };
+  expect(buildingDemolitionReason(s, id, 100)).toBeNull();
+  s.inventory = [{ itemKey: "flour", quantity: 10, locations: { farm: 10 } }];
+  expect(buildingDemolitionReason(s, id, 100)).not.toBeNull();
+});
 
 it("protects the blessed shrine until the exact expiry, without blocking other buildings", () => {
   const s = snapshot();

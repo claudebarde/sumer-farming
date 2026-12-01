@@ -109,3 +109,12 @@ it("allows brewery demolition during independent donkey milling without removing
   expect(result.buildings.map(b => b.id)).toEqual([mill!.id]);
   expect(result.farm.milling).toEqual(milling);
 });
+
+it("protects an empty warehouse while finished oil is waiting at another building", async () => {
+  const f = await fixture("warehouse");
+  await db.update(farms).set({ production: { ...f.farm.production,
+    pending: { [randomUUID()]: { itemKey: "oil", quantity: 3 } }
+  } }).where(eq(farms.id, f.farm.id));
+  await expect(Effect.runPromise(destroyBuilding(db, f.input))).rejects.toThrow("warehouse storage");
+  expect(await db.select().from(farmBuildings).where(eq(farmBuildings.id, f.building.id))).toHaveLength(1);
+});

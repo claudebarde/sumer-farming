@@ -30,7 +30,7 @@ export const isometricTilePopup = (snapshot: FarmSnapshot, cell: IsoCell, now: n
   const home = !building && footprintContains(farmOrigin, 2, 2, cell);
   const level = home ? snapshot.farm.progression?.level ?? 1
     : building?.type === "granary" ? granaryLevelForFarmLevel(snapshot.farm.progression?.level ?? 1)
-    : building && (building.type === "oilMill" || building.type === "mill" || building.type === "breadOven" || building.type === "brewery") ? buildingLevel(snapshot.farm.production.buildingUpgrades, building.id, now) : null;
+    : building && (building.type === "butcherWorkshop" || building.type === "spinningWorkshop" || building.type === "oilMill" || building.type === "mill" || building.type === "breadOven" || building.type === "brewery") ? buildingLevel(snapshot.farm.production.buildingUpgrades, building.id, now) : null;
   const plantable = plantableFields(snapshot, now);
   const ripe = harvestableFields(snapshot, now);
   const canPlantHere = plantable.some(p => sameCell(p, cell));

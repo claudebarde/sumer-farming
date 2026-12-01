@@ -19,13 +19,12 @@ export default function MarketStockSummary({ snapshot, now }: { snapshot: FarmSn
     <p>Estate stock</p>
     <div className={styles.columns}>
       {columns.map((column, index) => <table key={column[0]!.key} className={tables.inventoryTable} aria-label={`Estate stock column ${index + 1}`}>
-        <colgroup><col className={tables.iconColumn} /><col /><col className={tables.countColumn} /></colgroup>
+        <colgroup><col className={tables.iconColumn} /><col className={tables.countColumn} /></colgroup>
         <tbody>{column.map(({ key, label }) => {
           const quantity = key === "barley" ? storedPlantingBarley(snapshot, now)
             : snapshot.inventory.find(item => item.itemKey === key)?.quantity ?? 0;
           return <tr key={key}>
-            <td className={tables.tableIcon}><MarketItemIcon itemKey={key} /></td>
-            <th scope="row" className={tables.tableName}>{label}</th>
+            <th scope="row" className={tables.tableIcon} aria-label={label}><MarketItemIcon itemKey={key} /></th>
             <td className={tables.tableQuantity} aria-label={`${label}: ${quantity}`}>{quantity}</td>
           </tr>;
         })}</tbody>

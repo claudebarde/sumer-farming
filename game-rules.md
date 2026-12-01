@@ -13,7 +13,7 @@ points remain a separate score. Existing development progress starts at zero wit
 historical awards. The full action table and one-time construction limits are in
 the points guide. Weekly competitions, seasonal rankings and login rewards remain planned.
 The [ziggurat guide](game-rules/ziggurat.md) records its agreed design and separates
-unconfirmed proposals. Ziggurat interest, material donations and all four construction stages are playable; rewards and festivals remain planned. It is an optional
+unconfirmed proposals. Ziggurat interest, material donations and all four construction stages are playable; festival crop-growth benefits are implemented. It is an optional
 neighbourhood bonus project and must never gate farm levelling or individual progression.
 
 Building production and construction progress bars appear above the building,
@@ -390,7 +390,7 @@ Sesame cultivation and oil milling are available at level 10. Sheep and wool pro
 planned with processing for level 12, and flax is retained as a later idea.
 Level 11 introduces kitchen meals using sesame oil. The four meal recipes and temporary benefits are defined in the Kitchen meals section below. NPC-market cedar resin and the scented-oil
 workshop are deferred to a later level, not yet assigned. Cedar growing/imports
-and furniture production also remain future ideas. These additions are not playable.
+remain future ideas. A woven wool cushion can now be crafted after completing a spinning workshop; further craftable furnishings remain planned.
 
 Level 12 is currently the highest claimable level.
 
@@ -502,6 +502,8 @@ Delivery timing and exactly-once storage remain server-authoritative.
 - A confirmation dialog asks **Are you sure you want to destroy [building name]?** Cancel leaves everything unchanged. Confirming removes the building immediately, frees its footprint/loading tile, and returns no construction materials or upgrade payments. Rebuilding requires paying the normal costs again.
 - Granaries and warehouses must contain zero barley. Uncollected finished goods must be collected first. Buildings under construction or upgrade cannot be destroyed; active farming/production work and deliveries must finish first.
 - Warehouse removal requires its own inventory to be empty, including dates, even if the farm has free space. Removal must not strand reserved production or deliveries. No stored inventory is silently discarded or moved to another building by demolition.
+- Dates, sesame, oil and wool require a completed warehouse. Without one, date/sesame harvesting, oil production and shearing cannot start; rebuild the warehouse to resume. Growing crops and animals may remain, with their normal growth, feeding and expiry rules. An idle producer alone does not prevent warehouse demolition.
+- Finished oil waiting at a mill continues to reserve warehouse space, as does oil being produced or delivered. Use or sell the stored goods and collect pending oil before removing the warehouse. There is no unlimited overflow storage. Resources that support farm storage can still use its remaining capacity without a warehouse.
 - Unused supplies inside an idle brewery are lost with it, as stated in the confirmation dialog. A shrine cannot be destroyed while its blessing is active.
 - The server checks ownership, the latest farm version, storage and work state again on confirmation. The initial farm and other players' buildings cannot be removed through the API.
 - Granaries, mills, bread ovens and breweries can be built through Manage → Build in the isometric farm, paying the full construction cost. The mill unlocks at level 5, occupies 2×2 tiles and costs 2 reed and 4 clay; construction takes 2 minutes. The brewery unlocks at level 6, occupies 2×2 non-arable tiles and costs 4 reed, 6 clay and 2 stored brewing jars (not empty jars); construction takes 3 minutes. Its button checks materials, farmer availability and existing ownership like the bread oven. Choose a green placement beside a completed connected road, then confirm. Cancelling placement spends nothing. The farmer walks to the loading tile and works with his pickaxe; the saved construction timer continues after reloading. Brewery production controls and active artwork in the isometric view remain a separate migration step; other building placement remains planned.
@@ -753,6 +755,7 @@ before farm storage when topping up. On arrival, the farmer pushes the lever and
 a small progress bar shows milling progress. Finished batches display the existing
 bag sprite with their total count; the popup lists flour and groats separately.
 Click the bags to highlight their silhouette with a warm yellow outline and choose **Store**.
+All finished goods waiting outside production buildings—including yarn, bread, beer and oil—use this same yellow selection outline.
 Selected barley bundles, reeds and clay lying on the ground use the same yellow
 silhouette outline instead of highlighting the tile underneath.
 The farmer walks empty-handed to the mill's loading tile, collects the bags,
@@ -1363,7 +1366,7 @@ After the final 24-hour timer, the completed ziggurat remains visible.
 A clickable **Materials needed** marker above the site indicates that donations
 are open, including between stages and after returning to the neighbourhood.
 It disappears during construction; the final stage shows **Ziggurat complete**.
-Festival benefits remain planned;
+Festival benefits require individual registration;
 registering interest consumes no resources.
 The popup summarises contribution rewards and festival access; the full tie
 reward rule stays in the [ziggurat rules](game-rules/ziggurat.md).
@@ -1400,7 +1403,7 @@ Find the miniature under **Manage estate → Buildings → Decorations**. Place 
 one free ground tile; use its popup or the drawer to return it to storage and
 place it again. It costs nothing, needs no farmer work and cannot be lost by storing it.
 These rewards are decorative and give no production or happiness bonus.
-Festival access and benefits remain planned.
+Festival registration, the estate musician and crop-growth benefits are implemented.
 
 ### Bread delivery appearance
 
@@ -1687,7 +1690,7 @@ its original scheduled time; finishing early does not shorten the wait.
 
 Choose **Enter house** in the farmhouse popup, or in Customize home → Interior, to view the courtyard and adjoining rooms. The popup closes and the available farmer walks to the farmhouse and fades through its doorway before the interior opens. A farmer already resting inside can open the interior directly. Entering the house does not start a rest or grant sleep benefits. Use +, − and Fit to inspect the interior, and Back to farm to return. When leaving, the farmer walks to the interior entrance before the farm view returns, then fades out through the farmhouse doorway. Farm work continues while you view the house.
 
-The house interior starts without furniture. If you select an exterior cuneiform tablet, the same tablet also appears on the wall to the right of the interior entrance. Removing the exterior tablet removes it here too. Click an open floor to walk the farmer through the courtyard and adjoining rooms. He uses the doorways, and another click changes his destination. The house stays centred; dragging does not move the view. The soil border and plants outside are decorative. Each visit starts at the entrance; this interior movement does not change outdoor jobs or the farmer’s saved farm position. The home uses the same top bar as the other views: farm level and zoom controls on the left, view actions in the middle, and shekels, barley and happiness on the right. The farmer shortcut is disabled inside; Settings and Guide remain available. Open **Furniture** in the home toolbar to choose furniture. Your free starter set contains one sleeping mat, one stool, one table, two woven baskets, one large plain clay jar and two small clay bowls. Each is reusable; putting it away does not create extra copies. Beds are not part of this set. Select an item and click a valid green spot on the floor to fix its transparent preview in place. Its outline turns yellow while awaiting confirmation. Then choose **Confirm** to save it. Moving the pointer to the controls does not move a fixed preview. Before choosing a spot, **Cancel** is shown, along with **Rotate** for the mat and table. Red previews mark blocked positions. Furniture bases must stay inside the rooms, clear of doorways, other items and the farmer. Items may sit partly behind walls when enough remains visible to select; room access must remain clear. Every placed item can also be selected from the Furniture drawer to move it or put it away. Click placed furniture to **Move** it or **Put away**; putting it away makes it available again. While placing or moving a sleeping mat or table, **Rotate** switches between two orientations. The orientation is saved with the item. Cancel leaves the saved arrangement unchanged. Arrangements are saved per player and remain after reloading. Tables need a small gap from the walls, including clearance for the full tabletop in either orientation. Clay bowls may also be placed on the table. Each bowl must fit fully on the tabletop without overlapping the other bowl. Moving or rotating the table carries its bowls with it; putting the table away returns those bowls to the Furniture drawer. Other furniture cannot be stacked. The sleeping mat reflects an active rest, and the kitchen supports cooking. Other furniture interactions and purchases are not available. Decorative jars and baskets do not add estate storage.
+The house interior starts without furniture. If you select an exterior cuneiform tablet, the same tablet also appears on the wall to the right of the interior entrance. Removing the exterior tablet removes it here too. Click an open floor to walk the farmer through the courtyard and adjoining rooms. He uses the doorways, and another click changes his destination. The house stays centred; dragging does not move the view. The soil border and plants outside are decorative. Each visit starts at the entrance; this interior movement does not change outdoor jobs or the farmer’s saved farm position. The home uses the same top bar as the other views: farm level and zoom controls on the left, view actions in the middle, and shekels, barley and happiness on the right. The farmer shortcut is disabled inside; Settings and Guide remain available. Open **Furniture** in the home toolbar to choose furniture. Your free starter set contains one sleeping mat, one stool, one table, two woven baskets, one large plain clay jar and two small clay bowls. Each is reusable; putting it away does not create extra copies. Beds are not part of this set. Select an item and click a valid green spot on the floor to fix its transparent preview in place. Its outline turns yellow while awaiting confirmation. Then choose **Confirm** to save it. Moving the pointer to the controls does not move a fixed preview. Before choosing a spot, **Cancel** is shown, along with **Rotate** for the mat and table. Red previews mark blocked positions. Furniture bases must stay inside the rooms, clear of doorways, other items and the farmer. Items may sit partly behind walls when enough remains visible to select; room access must remain clear. Every placed item can also be selected from the Furniture drawer to move it or put it away. Click placed furniture to **Move** it or **Put away**; putting it away makes it available again. While placing or moving a sleeping mat or table, **Rotate** switches between two orientations. The orientation is saved with the item. Cancel leaves the saved arrangement unchanged. Arrangements are saved per player and remain after reloading. Tables need a small gap from the walls, including clearance for the full tabletop in either orientation. Clay bowls may also be placed on the table. Each bowl must fit fully on the tabletop without overlapping the other bowl. Moving or rotating the table carries its bowls with it; putting the table away returns those bowls to the Furniture drawer. A crafted wool cushion may be placed on the sleeping mat. Other furniture cannot be stacked. The sleeping mat reflects an active rest, and the kitchen supports cooking. Other furniture interactions and purchases are not available. Decorative jars and baskets do not add estate storage.
 
 
 ## Visiting homes
@@ -1748,20 +1751,24 @@ times. Feeding completes on the server’s saved schedule even if the browser cl
 Lambs grow for **12 fed hours**, then need another feeding and **12 more fed hours**
 to become adults. Growth pauses when food is due. Adults also need food every 12 hours.
 A new lamb arriving during a feeding cycle waits until the next shared feeding; each
-animal retains its own age and growth. The first fleece is ready at adulthood when no flock regrowth cycle is running.
+animal retains its own age and growth. Each occupied pen column shows a **Growth** bar across the two fed 12-hour growth periods; it pauses while food is due and stays full at adulthood. Growth bars are hidden when every animal in the pen is adult (one, two or three animals); adding a lamb shows them for all animals again. The first fleece is ready at adulthood when no flock regrowth cycle is running.
 An adult joining an existing regrowth cycle waits for its shared deadline.
 **Shear flock** collects every ready fleece present when the action starts. Feed the
-flock first if food is due. Shearing takes **1 minute per sheep** and yields
+flock first if food is due. The shearing button appears only when the farmer is available, wool is ready, the flock is fed and the warehouse has room for the full batch. Shearing takes **1 minute per sheep** and yields
 **2 bundles of wool per sheep**. The farmer works at the connecting road tile,
 then makes one trip to the warehouse carrying the entire batch. The warehouse
 holds **12 wool bundles** from level 12, and must have room for the full batch.
 The server reserves the fleeces and destination space when accepting the job;
 refreshing or closing the game does not delay completion or duplicate wool.
 Wool enters storage at the saved delivery completion time.
+During shearing, the collected-wool counter starts at zero and increases by two
+only after each sheep's full minute. That sheep then returns to the pen with its
+shorn appearance; waiting sheep keep their wool. Only sheep included in the saved
+batch change appearance. Reloading resumes these visuals at the elapsed job time.
 After the last sheep is sheared, the flock shares a **24-hour wool regrowth**
 cycle. Regrowth pauses while feeding is due; ready fleece stays ready and never
 accumulates multiple yields. Shorn adults use a distinct appearance until wool
-is ready again. Meat processing, wool trading and wool processing remain planned.
+is ready again. Meat processing is planned for level 13 and is not playable yet. Wool can be traded or spun into yarn at the spinning workshop.
 
 Animals are lost **48 hours after feeding becomes due** if the flock is not fed.
 This applies offline too, frees the occupied spaces, and produces a loss notification
@@ -1787,10 +1794,146 @@ Existing level-11 activity counts when completion receipts and the level-entry t
 can be verified. Without that history, tracking begins now. Purchases do not count
 as completed meals or harvests, but can supply the offering. Ziggurat participation
 is optional. The top-bar icon for level 12 shows the adult sheep's head.
-Level 12, pen construction and lamb purchases are playable; feeding and growth are playable; shearing and wool storage are playable; meat processing remains planned.
+Level 12, pen construction and lamb purchases are playable; feeding and growth are playable; shearing and wool storage are playable; meat processing is planned for level 13 and is not playable yet.
 
 ### Farmer availability in popups
 
 When the farmer is unavailable, affected action buttons are disabled and may show
 “The farmer is busy”. Popups do not repeat carried-resource or unrelated activity
 messages. Relevant storage warnings and production progress remain visible.
+
+### Estate attention overview
+
+The Resources tab in Manage estate begins with a compact Needs attention table.
+Finished bread, beer, oil, flour, groats and yarn awaiting collection also appear,
+grouped by product. Goods already assigned to a farmer or porter delivery are
+excluded.
+Matching badges on the Estate button and Resources tab show the number of grouped
+actions in that table. They update with the reminders and disappear when none need
+attention; multiple fields within one row count as one action group.
+It groups ripe barley, sesame fields and date palms, and shows sheep needing feed.
+Harvest rows show expected resource quantities rather than field or palm counts:
+2 barley per ripe field (1 when withered), 3 sesame per field and 2 date baskets per palm.
+Timed reminders come first, ordered by their earliest deadline. Barley shows time
+remaining until withering, then automatic clearing; grouped fields show the first
+deadline. Sheep show the remaining feeding grace period. Progress bars show time
+remaining, decreasing toward zero. Sesame and dates have no expiry countdown.
+Crops already being harvested and feeding already underway are excluded. The
+overview reports ready work even if the farmer is busy or storage is full; it does
+not start actions or change production timers.
+
+The sheep pen shows feeding and wool regrowth in matching circular timers, side
+by side when adult sheep are present. The wool ring fills over the shared 24 hours
+of fed time, pauses when feeding is overdue, and displays Ready when complete.
+The countdown is fed time, not an unconditional wall-clock deadline. The wool
+timer is hidden during shearing and delivery; the active work display covers that job.
+
+The shared top bar displays shekels, lifetime points and farmer happiness in every
+game view. Estate barley quantities remain available in the Resources tab.
+
+### Spinning workshop — level 12
+
+Available in the Buildings tab: level-12 unlock, one level-1 workshop per estate,
+60 shekels + 6 clay + 2 reeds, and 3 minutes to build. The farmer collects 2 wool
+bundles and spins for 2 minutes to make 1 yarn bundle, earning 30 points per batch.
+Finished yarn waits outside (maximum 6) for farmer/porter collection; warehouse-only
+yarn storage holds 10. Wool NPC buy/sell prices are 6/3 shekels; yarn prices are
+12/8, at Supplies and equipment. Both support player-market listings. Workshop
+upgrades are planned, with benefits and unlock levels still undecided. Artwork uses
+an open reed canopy, low mud-brick foundations, wooden posts and a brewery-style conical shadow;
+the farmer will sit with a wooden hand spindle and clay whorl near the open front.
+Production reserves the wool immediately; its visible storage quantity changes when the farmer picks it up. Server timestamps own preparation and completion, including after refreshing or closing the game. Each completed batch grants its output and points exactly once. A full or absent warehouse leaves yarn waiting outside; collection requires enough warehouse space for the entire pile.
+
+The spinning farmer works on the workshop’s bottom-left side if a building directly next to its bottom-right side would obstruct him. Flour mills, oil mills and sheep pens do not trigger this switch.
+
+
+### Level 12 → 13: upgrade available
+
+- Complete one sheep pen and one spinning workshop.
+- Collect 6 wool through shearing during level 12.
+- Produce 3 yarn during level 12.
+- Harvest 20 barley or sesame fields during level 12.
+- Offering: 2 stored yarn and 4 stored bread, consumed when claiming level 13.
+
+Purchases do not count as production or shearing, but may supply the offering.
+Harvests and yarn use saved completion receipts since reaching level 12; if the
+entry date cannot be established, tracking begins when first checked. Wool counts
+once when a shearing delivery completes, including offline completion. Earlier
+wool deliveries without recorded totals are not reconstructed. Existing completed
+buildings count. Level 13 can now be claimed when all requirements are met;
+meat processing is planned for level 13 and is not playable yet.
+
+### Festival registration and estate musician
+
+Registration opens globally every 14 days, starting 3 December 2026 at 18:00 UTC.
+It stays open for 48 hours, followed by a 24-hour festival. The ziggurat popup
+shows dates in the player's timezone. Level 12 and a completed neighbourhood
+ziggurat are required to register. Submit 6 bread, 6 beer and 4 date baskets
+all at once. Registration consumes the offering once and awards 124 points, or
+136 for contributors to that neighbourhood's ziggurat (10% rounded). Retries
+and refreshes cannot duplicate the offering or reward. Each festival requires
+its own registration; construction contributions alone do not register a player.
+
+The Neighbours badge shows 1 during registration for eligible, unregistered
+players. Registering or reaching the deadline removes it; opening the popup does not.
+
+During the 24-hour festival, a female lyre musician walks the connected roads
+of registered players' estates, including branches and dead ends. Her presence
+signifies festival participation. She is decorative, non-clickable, and does not
+block workers. Details remain in the ziggurat popup. Reloading restores her during
+the saved festival interval; it does not restart or extend it. She disappears at
+the end. Non-participants never receive her. Reduced-motion preferences keep her
+stationary. Preview controls have been removed.
+
+Registered players’ barley and sesame gain growing progress at 1.25× normal speed
+only during the saved 24-hour festival interval. This applies to crops already
+growing and those planted during the festival. A full growth cycle inside the
+festival takes 24 minutes for barley (normally 30) or 48 minutes for sesame
+(normally 60). Partial overlaps earn only the corresponding extra progress;
+normal speed resumes at the end without losing progress. Registration does not
+speed up crops before the festival starts. Server-owned deadlines persist across
+refreshes and offline time, without applying the bonus twice.
+
+Date palms, sowing/harvesting work times, yields and other production are unchanged.
+Barley retains its full 24-hour ripe window and subsequent 24-hour withering window,
+measured from its actual, possibly earlier, ripening time.
+
+### Sheep feeding animation
+
+During the saved three-second feeding stop, the farmer stands on the pen’s
+connecting road tile and uses the approved sowing motion with falling golden
+straw strands. The animation reuses the sowing frames, timing, scale and sharpening.
+It resumes at the saved elapsed time after a refresh and does not replay completed
+feeding. Straw is decorative: the existing barley cost and server-owned feeding
+schedule are unchanged. Preview controls have been removed.
+
+
+### Crafting a woven wool cushion
+
+Complete a spinning workshop to unlock **Craft** for the woven wool cushion in
+**Furniture → Furnishings** inside your home. Crafting is immediate and costs
+**2 yarn + 1 wool** from stored estate goods. Each player can craft **one cushion**.
+The materials are charged once; retrying or refreshing does not charge again.
+The cushion is permanently owned, even if the workshop is later destroyed.
+Place it on the floor or on the sleeping mat. Moving, rotating and putting it
+away are free. Moving or rotating the mat carries its cushion along; putting
+away the mat also returns the cushion to the drawer. It is decorative and adds
+no sleep or happiness benefit. The two woven rug styles are also craftable (see below).
+
+### Crafting woven rugs
+
+The Uruk diamond rug and Eanna zigzag rug are available in **Furnish your home → Furnishings** after completing a spinning workshop. Each costs **4 yarn bundles**, charged once when crafted. Crafting is immediate. Each player can own one of each design, permanently, even if the workshop is later demolished. Moving, rotating and putting away rugs is free; putting away does not refund yarn. Both match the sleeping mat’s dimensions and use the usual floor placement rules. They are decorative and grant no gameplay bonus. Their patterns are artistic adaptations of Uruk cone mosaics, not reproductions of surviving Sumerian rugs.
+
+### Butcher’s workshop construction (level 13)
+
+Build one level-1 butcher’s workshop per estate from **Estate → Build** for
+**40 shekels, 6 clay and 2 reeds**. Construction takes **3 minutes** on a
+**2×2 ordinary-ground footprint** beside a completed connected road. Access may
+be from any side. Payment and materials are deducted once on confirmation;
+construction continues while away and completes after reloading.
+
+The approved idle artwork and conical shadow are used. The temporary preview
+controls are removed. Meat processing and its working animation remain planned and are not available yet.
+
+### Level-13 butcher tools
+From farm level 13, Supplies and equipment sells one permanent set of butcher tools for **20 shekels**. The set contains a copper-alloy knife and a flint blade. Only one set can be owned; tools cannot be sold or listed on the player market. No wear, consumption or replacement costs apply. Ownership survives reloads and demolition of the butcher workshop. The approved two-tool icon also represents level 13 in the top container. Meat processing remains planned.

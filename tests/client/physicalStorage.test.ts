@@ -44,6 +44,14 @@ describe("physical storage", () => {
   });
 });
 
+it.each(["dates", "sesame", "oil", "wool"])("rejects missing, unfinished or invalid warehouse destinations for %s", item => {
+  expect(() => changeStorageLocations(item, {}, 1, [], 100)).toThrow();
+  expect(() => changeStorageLocations(item, {}, 1, [{ ...buildings[0]!, completesAt: 200 }], 100)).toThrow();
+  for (const destination of ["farm", "granary", "missing"]) {
+    expect(() => changeStorageLocations(item, {}, 1, buildings, 100, destination)).toThrow("completed warehouse");
+  }
+});
+
 it("stores sesame only in completed warehouses, respects reservations, and allows spending the final basket", () => {
   expect(changeStorageLocations("sesame", {}, 12, buildings, 100)).toEqual({ warehouse: 12 });
   expect(() => changeStorageLocations("sesame", {}, 13, buildings, 100)).toThrow("Not enough space");

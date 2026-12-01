@@ -1,3 +1,4 @@
+import { festivalCropTiming } from "./festivalGrowth";
 import { storedLocations } from "../../game-core/farm/physicalStorage";
 import { harvestMealMultiplier } from "../../game-data/kitchen";
 import { barleyHarvestYield } from "../../game-core/farm/barleyDecay";
@@ -149,7 +150,7 @@ export const batchPlantingAction = (database: Database, input: Extract<GameComma
         if (!target || !plantableFields(snapshot, now.getTime()).some(p => fieldKey(p) === fieldKey(target))) return fail("The next field is no longer plantable. Stop the batch to return its seeds.");
         const plantedAt = new Date(now.getTime() + CROP_DEFINITIONS[planting.cropKey ?? "barley"].sowingDurationMs);
         await tx.insert(farmCrops).values({ farmId: farm.id, cropKey: planting.cropKey ?? "barley", decayEligible: planting.decayEligible ?? false, ...target,
-          sowingStartedAt: now, plantedAt, growthCompletesAt: new Date(plantedAt.getTime() + CROP_DEFINITIONS[planting.cropKey ?? "barley"].growthDurationMs) });
+          sowingStartedAt: now, plantedAt, ...await festivalCropTiming(tx, farm.playerId, planting.cropKey ?? "barley", plantedAt, new Date(plantedAt.getTime() + CROP_DEFINITIONS[planting.cropKey ?? "barley"].growthDurationMs)) });
         planting = { ...planting, travelMs: planting.travelMs?.slice(1), nextStepAt: planting.nextStepAt ? plantedAt.toISOString() : undefined, carriedSeeds: planting.carriedSeeds ? { ...planting.carriedSeeds, quantity: Math.max(0, planting.carriedSeeds.quantity - 1) } : undefined, remaining: planting.remaining.slice(1), phase: { type: "sowing", target, completesAt: plantedAt.toISOString() } };
       } else if (input.action === "harvest") {
         if (planting.mode !== "harvest" || planting.phase.type !== "ready" || planting.stopRequested) return fail("Finish the current harvesting step first.");

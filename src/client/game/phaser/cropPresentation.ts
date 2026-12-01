@@ -1,3 +1,4 @@
+import { cropGrowthFraction, cropGrowthMilestone } from "../../../game-core/farm/festivalGrowth";
 import { barleyHasExpired, barleyHarvestYield, BARLEY_WITHERING_MS, BARLEY_CLEARING_MS } from "../../../game-core/farm/barleyDecay";
 import type { FarmSnapshot } from "../../../schemas/farm";
 import { CROP_DEFINITIONS } from "../../../game-data/crops";
@@ -28,8 +29,8 @@ export const cropSprite = (crop: Crop, now: number) => {
   if (crop.cropKey === "sesame") {
     if (crop.harvestCompletesAt && now >= Date.parse(crop.harvestCompletesAt)) return null;
     if (now < planted + SESAME_SEED_STAGE_MS && now < ready) return "barleySeeded";
-    return now >= ready ? "sesameRipe" : now >= planted + 35 * 60_000 ? "sesameFlowering"
-      : now >= planted + 15 * 60_000 ? "sesameGrowing" : "sesameYoung";
+    return now >= ready ? "sesameRipe" : cropGrowthFraction(crop, now) >= 35 / 60 ? "sesameFlowering"
+      : cropGrowthFraction(crop, now) >= 15 / 60 ? "sesameGrowing" : "sesameYoung";
   }
   if (crop.cropKey === "barley" && barleyHarvestYield(crop, now) === 1) return "barleyWithering";
   if (definition.kind === "perennial") {
@@ -37,12 +38,12 @@ export const cropSprite = (crop: Crop, now: number) => {
     const harvesting = crop.harvestCompletesAt && now >= Date.parse(crop.harvestCompletesAt);
     return now >= ready && !harvesting ? definition.sprites.ready : definition.sprites.growing;
   }
-  return now >= ready ? definition.sprites.ready : now >= planted + (ready - planted) / 3 ? definition.sprites.growing : definition.sprites.young;
+  return now >= ready ? definition.sprites.ready : cropGrowthFraction(crop, now) >= 1 / 3 ? definition.sprites.growing : definition.sprites.young;
 };
 export const nextCropTransition = (crop: Crop, now: number): number | null => {
   const planted = Date.parse(crop.plantedAt);
   const ready = Date.parse(crop.growthCompletesAt);
   const definition = CROP_DEFINITIONS[crop.cropKey];
-  const middle = definition.kind === "perennial" ? planted + definition.growthDurationMs : planted + (ready - planted) / 3;
-  return [planted, ...(crop.cropKey === "sesame" ? [planted + SESAME_SEED_STAGE_MS, planted + 15 * 60_000, planted + 35 * 60_000] : [middle]), ready, ...(crop.cropKey === "barley" && crop.decayEligible && !crop.harvestStartedAt ? [ready + BARLEY_WITHERING_MS, ready + BARLEY_CLEARING_MS] : []), ...(crop.harvestCompletesAt ? [Date.parse(crop.harvestCompletesAt)] : [])].filter(t => t > now).sort((a,b) => a-b)[0] ?? null;
+  const middle = definition.kind === "perennial" ? planted + definition.growthDurationMs : cropGrowthMilestone(crop, 1 / 3);
+  return [planted, ...(crop.cropKey === "sesame" ? [planted + SESAME_SEED_STAGE_MS, cropGrowthMilestone(crop, 15 / 60), cropGrowthMilestone(crop, 35 / 60)] : [middle]), ready, ...(crop.cropKey === "barley" && crop.decayEligible && !crop.harvestStartedAt ? [ready + BARLEY_WITHERING_MS, ready + BARLEY_CLEARING_MS] : []), ...(crop.harvestCompletesAt ? [Date.parse(crop.harvestCompletesAt)] : [])].filter(t => t > now).sort((a,b) => a-b)[0] ?? null;
 };

@@ -5,7 +5,7 @@ import { sleepingFarmerTexture } from "./sleepingFarmer";
 import { drawCookingSteam } from "../phaser/cookingSteam";
 import type { Cooking } from "../../../game-data/kitchen";
 import { indoorCookingPose } from "../../../game-core/home/indoorCooking";
-import { furnitureAtPointer, furniturePosition, furnitureDepth, replaceFurniture } from "../../../game-core/home/furnitureSurfaces";
+import { furnitureOrientation, furnitureAtPointer, furniturePosition, furnitureDepth, replaceFurniture } from "../../../game-core/home/furnitureSurfaces";
 import { HOME_TABLETS, prepareWallTabletTexture, type HomeTabletKey } from "../phaser/homeTablets";
 import { HOME_FURNITURE, canRotateFurniture, furnitureDefinition, type FurnitureKey, type FurniturePlacement } from "../../../game-data/homeFurniture";
 import { furnitureObstacles } from "../../../game-core/home/furniture";
@@ -293,7 +293,7 @@ export class HomeInteriorScene extends Phaser.Scene {
     this.drawFurniture();
     this.ghost?.destroy(); this.footprint?.destroy();
     this.carriedPreviews.forEach(({image}) => image.destroy());
-    this.carriedPreviews = key === "wooden-table" ? this.furniture.filter(i => i.surface === "table").map(item => {
+    this.carriedPreviews = (key === "wooden-table" || key === "reed-mat") ? this.furniture.filter(i => i.surface === (key === "reed-mat" ? "mat" : "table")).map(item => {
       const d = furnitureDefinition(item.key);
       return { item, image: this.add.image(0, 0, `furniture-${item.key}`).setOrigin(.5, .78).setDisplaySize(d.width, d.height).setAlpha(.65).setDepth(2.6).setVisible(false) };
     }) : [];
@@ -327,10 +327,11 @@ export class HomeInteriorScene extends Phaser.Scene {
     const position = furniturePosition(item, layout);
     if (this.preview?.item.x === item.x && this.preview.item.y === item.y && this.preview.item.surface === item.surface && this.preview.item.orientation === item.orientation) return;
     this.preview = { item, error: "Checking placement…", fixed: this.placementFixed };
-    this.ghost?.setPosition(position.x, position.y).setVisible(true);
+    this.ghost?.setPosition(position.x, position.y).setFlipX(furnitureOrientation(item, layout) === "mirrored").setVisible(true);
+    this.footprint?.setFlipX(furnitureOrientation(item, layout) === "mirrored");
     this.footprint?.setPosition(position.x, position.y).setVisible(true);
     this.carriedPreviews.forEach(({item: child, image}) => {
-      const p = furniturePosition(child, layout); image.setPosition(p.x, p.y).setVisible(true);
+      const p = furniturePosition(child, layout); image.setPosition(p.x, p.y).setFlipX(furnitureOrientation(child, layout) === "mirrored").setVisible(true);
     });
     // Disable confirmation until this exact position passes validation, without
     // putting path searches or React renders in the pointer's rendering loop.
@@ -357,7 +358,7 @@ export class HomeInteriorScene extends Phaser.Scene {
   private drawFurniture() {
     this.furnitureImages.forEach(image => image.destroy()); this.furnitureImages = [];
     for (const item of this.furniture) {
-      if (item.key === this.placing || (this.placing === "wooden-table" && item.surface)) continue;
+      if (item.key === this.placing || (item.surface && this.placing === (item.surface === "mat" ? "reed-mat" : "wooden-table"))) continue;
       const position = furniturePosition(item, this.furniture);
       const canvas = placedFurnitureTexture(this.textures.get(`furniture-${item.key}`).getSourceImage() as HTMLCanvasElement, item, this.furniture);
       const key = `placed-${item.key}`;

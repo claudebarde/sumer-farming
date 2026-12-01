@@ -1,7 +1,7 @@
 import { middayBuildingOval } from "./buildingShadowProjection";
 import { daylightShadow } from "./daylightShadows";
 
-export const usesConeBuildingShadow = (texture: string) => texture === "smallShrine" || /^brewery(?:-right-top-full)?(?:-[01])?$/.test(texture);
+export const usesConeBuildingShadow = (texture: string) => texture === "butcherWorkshop" || texture === "smallShrine" || texture === "spinningWorkshop" || /^brewery(?:-right-top-full)?(?:-[01])?$/.test(texture);
 
 /** Parallel light projects a solid cone to the convex hull of its base disk
  * and projected apex. If the apex lands inside the disk, only the disk remains. */

@@ -3,6 +3,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { Effect } from "effect";
 import { Client } from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { FarmSnapshotSchema } from "../../src/schemas/farm";
 import { GameCommandSchema } from "../../src/schemas/gameCommands";
 import { INITIAL_PROGRESSION_STATS } from "../../src/game-data/progression";
 import { evaluateProgression } from "../../src/game-core/farm/progression";
@@ -32,6 +33,46 @@ const fixture = async (quantity = 5) => {
   return { farmId: farm!.id, input, snapshot };
 };
 describe("manual farm levels", () => {
+  it("claims level 13 from proven history and consumes its offering exactly once", async () => {
+    const f = await fixture();
+    const now = Date.now();
+    await db.update(farms).set({ level: 12, progressionStats: { ...INITIAL_PROGRESSION_STATS, level12Work: { wool: 6, yarn: 0, harvests: 0 } } }).where(eq(farms.id, f.farmId));
+    await db.insert(farmBuildings).values(["sheepPen", "spinningWorkshop"].map((type, i) => ({ farmId: f.farmId, type: type as "sheepPen" | "spinningWorkshop", column: 4 + i * 2, row: 0, startedAt: new Date(0), completesAt: new Date(1) })));
+    const receipt = (source: string, action: string, at = now - 1000) => ({ playerId: f.input.playerId, source, action, points: 0, ruleVersion: 1, completedAt: new Date(at) });
+    await db.insert(pointAwards).values([
+      receipt("level:12", "farmLevel", now - 10000),
+      ...Array.from({ length: 3 }, (_, i) => receipt(`yarn:${i}`, "spinYarn")),
+      ...Array.from({ length: 20 }, (_, i) => receipt(`harvest:${i}`, i % 2 ? "harvestBarley" : "harvestSesame")),
+      receipt("old-yarn", "spinYarn", now - 20000), receipt("future-yarn", "spinYarn", now + 60000)
+    ]);
+    await db.insert(farmInventory).values([{ farmId: f.farmId, itemKey: "yarn", quantity: 2 }, { farmId: f.farmId, itemKey: "bread", quantity: 4 }]);
+    const snapshot = await f.snapshot();
+    expect(snapshot.farm.progression!.stats.level12Work).toEqual({ wool: 6, yarn: 3, harvests: 20 });
+    const progress = evaluateProgression(snapshot, Date.now());
+    expect(progress.requirements).toHaveLength(7);
+    expect(progress.requirements.every(r => r.met)).toBe(true);
+    expect(progress.canClaim).toBe(true);
+    const command = GameCommandSchema.parse({ type: "claim_farm_level", expectedLevel: 12, expectedFarmVersion: snapshot.farm.version });
+    const input = { ...f.input, ...command, expectedLevel: 12 };
+    const result = await Effect.runPromise(claimFarmLevel(db, input));
+    expect(FarmSnapshotSchema.parse(result).farm.progression!.level).toBe(13);
+    const retry = await Effect.runPromise(claimFarmLevel(db, input));
+    expect(retry.player.points).toBe(result.player.points);
+    const reloaded = await f.snapshot();
+    expect(FarmSnapshotSchema.parse(reloaded).farm.progression!.level).toBe(13);
+    expect(reloaded.inventory.filter(i => i.itemKey === "yarn" || i.itemKey === "bread").every(i => i.quantity === 0)).toBe(true);
+    expect(evaluateProgression(reloaded, Date.now())).toMatchObject({ upcoming: true, canClaim: false });
+    await expect(Effect.runPromise(claimFarmLevel(db, { ...input, expectedLevel: 13, expectedFarmVersion: reloaded.farm.version }))).rejects.toThrow();
+  });
+  it("does not infer level-12 production from purchased stock or unverifiable history", async () => {
+    const f = await fixture();
+    await db.update(farms).set({ level: 12 }).where(eq(farms.id, f.farmId));
+    await db.insert(pointAwards).values({ playerId: f.input.playerId, source: "old-spin", action: "spinYarn", points: 30, ruleVersion: 1, completedAt: new Date(0) });
+    await db.insert(farmInventory).values([{ farmId: f.farmId, itemKey: "wool", quantity: 6 }, { farmId: f.farmId, itemKey: "yarn", quantity: 3 }]);
+    const first = await f.snapshot();
+    expect(first.farm.progression!.stats.level12Work).toEqual({ wool: 0, yarn: 0, harvests: 0 });
+    expect((await f.snapshot()).farm.progression!.stats.level12StartedAt).toBe(first.farm.progression!.stats.level12StartedAt);
+  });
   it.each(["ready", "oil-mill", "mill-upgrade", "harvests", "production", "oil-stock", "dates-stock"])("checks level 11 and consumes the offering exactly once: %s", async scenario => {
     const f = await fixture();
     const [mill] = await db.insert(farmBuildings).values({ farmId: f.farmId, type: "mill", column: 4, row: 0, startedAt: new Date(0), completesAt: new Date(1000) }).returning();
@@ -89,7 +130,7 @@ describe("manual farm levels", () => {
     if (ready) {
       const result = await Effect.runPromise(claimFarmLevel(db, input));
       expect(result.farm.progression!.level).toBe(12);
-      expect(evaluateProgression(result, now)).toMatchObject({ upcoming: true, canClaim: false });
+      expect(evaluateProgression(result, now)).toMatchObject({ upcoming: false, canClaim: false });
       const retry = await Effect.runPromise(claimFarmLevel(db, input));
       expect(retry.farm.progression!.level).toBe(12);
       expect((await f.snapshot()).inventory.filter(i => i.itemKey === "oil" || i.itemKey === "dates").every(i => i.quantity === 0)).toBe(true);

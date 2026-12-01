@@ -9,7 +9,7 @@ import { LEVEL_6_PROCESSED_BARLEY, LEVEL_6_PROCESSED_GOODS_OFFERING } from "../.
 import type { FarmSnapshot } from "../../schemas/farm";
 import { INITIAL_PROGRESSION_STATS, LEVEL_4_REQUIRED_HARVESTS, LEVEL_6_REQUIRED_HARVESTS, LEVEL_4_BARLEY_OFFERING, LEVEL_5_BARLEY_OFFERING, MAX_PLAYABLE_LEVEL } from "../../game-data/progression";
 
-export type LevelOffering = { readonly source: "ground_barley" | "granary_barley" | "fish" | "processed_grain" | "prepared_food" | "bread" | "beer" | "dates" | "oil"; readonly quantity: number };
+export type LevelOffering = { readonly source: "ground_barley" | "granary_barley" | "fish" | "processed_grain" | "prepared_food" | "bread" | "beer" | "dates" | "oil" | "yarn"; readonly quantity: number };
 export const evaluateProgression = (snapshot: FarmSnapshot, now: number) => {
   const progress = snapshot.farm.progression;
   const level = progress?.level ?? 1;
@@ -86,6 +86,15 @@ export const evaluateProgression = (snapshot: FarmSnapshot, now: number) => {
       requirement("Stored oil jars (offering)", snapshot.inventory.find(i => i.itemKey === "oil")?.quantity ?? 0, 5),
       requirement("Stored date baskets (offering)", snapshot.inventory.find(i => i.itemKey === "dates")?.quantity ?? 0, 4)
     ])
+    .with(12, () => [
+      requirement("Completed sheep pen", completed.filter(b => b.type === "sheepPen").length, 1),
+      requirement("Completed spinning workshop", completed.filter(b => b.type === "spinningWorkshop").length, 1),
+      requirement("Wool collected through shearing during level 12", stats.level12Work?.wool ?? 0, 6),
+      requirement("Yarn produced during level 12", stats.level12Work?.yarn ?? 0, 3),
+      requirement("Barley or sesame fields harvested during level 12", stats.level12Work?.harvests ?? 0, 20),
+      requirement("Stored yarn (offering)", snapshot.inventory.find(i => i.itemKey === "yarn")?.quantity ?? 0, 2),
+      requirement("Stored bread (offering)", breadStock, 4)
+    ])
     .otherwise(() => []);
   const offerings: readonly LevelOffering[] = match(level)
     .with(1, () => [{ source: "ground_barley" as const, quantity: 5 }])
@@ -98,6 +107,7 @@ export const evaluateProgression = (snapshot: FarmSnapshot, now: number) => {
     .with(8, () => [{ source: breadStock >= LEVEL_9_FOOD_OFFERING ? "bread" as const : "beer" as const, quantity: LEVEL_9_FOOD_OFFERING }])
     .with(9, () => [{ source: "dates" as const, quantity: LEVEL_10_DATE_OFFERING }, { source: "prepared_food" as const, quantity: LEVEL_10_FOOD_OFFERING }])
     .with(10, 11, () => [{ source: "oil" as const, quantity: 5 }, { source: "dates" as const, quantity: 4 }])
+    .with(12, () => [{ source: "yarn" as const, quantity: 2 }, { source: "bread" as const, quantity: 4 }])
     .otherwise(() => []);
   const barleyCost = offerings.reduce((sum, offering) => sum + (offering.source === "ground_barley" || offering.source === "granary_barley" ? offering.quantity : 0), 0);
   const seedSafe = level === 3 ? groundBarley > 0 || plantedBarley

@@ -1,3 +1,4 @@
+import yarnIcon from "../../assets/sprite_assets/pngs/v2/isometric-test/wool-workshop/yarn-bundle.png";
 import woolIcon from "../../assets/sprite_assets/pngs/v2/isometric-test/sheep/wool-bundle.png";
 import oilIcon from "../../assets/sprite_assets/pngs/v2/isometric-test/brewery/jar-oil-single.png";
 import sesameIcon from "../../assets/sprite_assets/pngs/v2/isometric-test/sesame/sesame-basket-isometric.png";
@@ -16,7 +17,7 @@ import beerImage from "../../assets/sprite_assets/pngs/v2/isometric-test/brewery
 import groatsImage from "../../assets/sprite_assets/pngs/v2/isometric-test/brewery/brewers-groats-icon.webp";
 
 const storageImages: Record<string, string> = {
-  Wool: woolIcon,
+  Yarn: yarnIcon, Wool: woolIcon,
   Oil: oilIcon,
   Bread: breadImage,
   Beer: beerImage,
@@ -116,7 +117,7 @@ export default function BuildingStorageTables({
         ...(showSesame && location === "warehouse"
           ? [shared("sesame", "Sesame")]
           : []),
-        ...(showWool && location === "warehouse" ? [shared("wool", "Wool")] : []),
+        ...(showWool && location === "warehouse" ? [shared("wool", "Wool"), shared("yarn", "Yarn")] : []),
         shared("reed", "Reed"),
         shared("clay", "Clay")
       ]
@@ -131,16 +132,21 @@ export default function BuildingStorageTables({
       "Bread",
       "Beer"
     ]);
-    const tables = [
-      {
-        label: "Food and drink",
-        items: items.filter(item => foodLabels.has(item.label))
-      },
-      {
-        label: "Crops and materials",
-        items: items.filter(item => !foodLabels.has(item.label))
-      }
-    ];
+    const food = items.filter(item => foodLabels.has(item.label));
+    const cropsAndMaterials = items.filter(item => !foodLabels.has(item.label));
+    // Keep the ordering stable as resources unlock, with reeds and clay last.
+    // Splitting the complete list evenly moves dates left when wool/yarn unlock.
+    const ordered = [...food, ...cropsAndMaterials];
+    const midpoint = Math.ceil(ordered.length / 2);
+    const tables = location === "warehouse"
+      ? [
+          { label: "Warehouse storage, left column", items: ordered.slice(0, midpoint) },
+          { label: "Warehouse storage, right column", items: ordered.slice(midpoint) }
+        ]
+      : [
+          { label: "Food and drink", items: food },
+          { label: "Crops and materials", items: cropsAndMaterials }
+        ];
     return (
       <div
         className={gridStyles.tableColumns}

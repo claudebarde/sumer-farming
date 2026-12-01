@@ -103,6 +103,7 @@ export default function IsometricTilePopup({
   onPickupMill,
   onClaimLevel,
   onBake,
+  onSpin,
   onStoreBread,
   onBreweryAction,
   onOffer,
@@ -146,6 +147,7 @@ export default function IsometricTilePopup({
   onPickupMill?: (id: string) => void;
   onClaimLevel?: () => void;
   onBake?: () => void;
+  onSpin?: () => void;
   onStoreBread?: (id: string) => void;
   onOffer?: (item: "bread" | "beer") => void;
   onBreweryAction?: (action: BrewerySupplyAction) => void;
@@ -267,7 +269,7 @@ export default function IsometricTilePopup({
         ? "Oil jars"
         : "Beer jars"
       : bread
-        ? "Bread basket"
+        ? content.building?.type === "spinningWorkshop" ? "Yarn" : "Bread basket"
         : bags
           ? "Mill bags"
           : farmer
@@ -503,6 +505,13 @@ export default function IsometricTilePopup({
                   </>
                 )}
                 {!farmer && content.building?.type === "sheepPen" && <SheepPenContent snapshot={snapshot} penId={content.building.id} now={now} getFarmerPosition={getFarmerPosition} onStarted={onClose} />}
+                {!farmer && !bread && content.building?.type === "spinningWorkshop" && Date.parse(content.building.completesAt) <= now && <>
+                  {snapshot.farm.production.spinning?.[content.building.id] ? <ProductionProgress job={snapshot.farm.production.spinning[content.building.id]!} now={now} label="Spinning progress" /> :
+                    <button className={buildingActionStyles.button} onClick={onSpin}
+                      disabled={!onSpin || !!plantingBlocker(snapshot, now) || !productionOutputFits(snapshot.farm, content.building.id, 1) || (snapshot.inventory.find(i => i.itemKey === "wool")?.quantity ?? 0) < 2}>
+                      <BuildingActionIcon kind="yarn" /><span>Spin yarn</span><span className={popupStyles["mill-select-cost"]}><span><MarketItemIcon itemKey="wool" />2</span></span>
+                    </button>}
+                </>}
                 {bakingJob && (
                   <ProductionProgress
                     job={bakingJob}
@@ -713,7 +722,7 @@ export default function IsometricTilePopup({
                                   ? content.building?.type === "oilMill"
                                     ? "oil"
                                     : "beer"
-                                  : "bread"
+                                  : content.building?.type === "spinningWorkshop" ? "yarn" : "bread"
                               }
                             />
                             <span>{isFarmerBusyMessage(breadStorageReason) ? "The farmer is busy" : "Store"}</span>

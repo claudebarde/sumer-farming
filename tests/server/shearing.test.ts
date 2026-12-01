@@ -36,6 +36,7 @@ it("saves a batch, reserves all fleeces and deposits exactly once after offline 
   const f = await fixture();
   const started = await Effect.runPromise(shearFlock(db, f.playerId, f.input));
   const state = started.farm.production.livestock!, job = state.shearing!;
+  expect(started.farm.progression!.stats.level12Work?.wool).toBe(0);
   expect(job.quantity).toBe(4); expect(job.shearedAt - job.shearsAt).toBe(120000);
   expect(started.inventory.find(i => i.itemKey === "wool")).toBeUndefined();
   const retry = await Effect.runPromise(shearFlock(db, f.playerId, f.input));
@@ -45,6 +46,8 @@ it("saves a batch, reserves all fleeces and deposits exactly once after offline 
   await db.update(farms).set({ production: { ...started.farm.production, livestock: { ...state, fleece: { ...state.fleece!, updatedAt: state.fleece!.updatedAt - shift }, shearing: { ...job, startedAt: job.startedAt - shift, shearsAt: job.shearsAt - shift, shearedAt: job.shearedAt - shift, completesAt: job.completesAt - shift } } } }).where(eq(farms.id, f.farmId));
   const done = await f.refresh();
   expect(done.inventory.find(i => i.itemKey === "wool")?.quantity).toBe(4);
+  expect(done.farm.progression!.stats.level12Work?.wool).toBe(4);
+  expect((await f.refresh()).farm.progression!.stats.level12Work?.wool).toBe(4);
   expect(done.farm.production.livestock!.shearing!.settled).toBe(true);
   expect(done.farm.production.livestock!.fleece!.remainingMs).toBe(WOOL_REGROW_MS);
   expect((await f.refresh()).inventory.find(i => i.itemKey === "wool")?.quantity).toBe(4);
@@ -69,4 +72,21 @@ it("serializes simultaneous starts so fleeces and storage are reserved once", as
     expect(snapshot.farm.production.livestock!.shearing!.quantity).toBe(4);
     expect(snapshot.inventory.find(i => i.itemKey === "wool")?.quantity).toBe(8);
   } finally { await other.end(); }
+});
+
+it("rejects shearing without a warehouse and protects its destination during the job", async () => {
+  const f = await fixture();
+  const snapshot = await f.refresh();
+  const warehouse = snapshot.buildings.find(b => b.type === "warehouse")!;
+  const { destroyBuilding } = await import("../../src/server/services/destroyBuilding");
+  const started = await Effect.runPromise(shearFlock(db, f.playerId, f.input));
+  await expect(Effect.runPromise(destroyBuilding(db, { type: "destroy_building", playerId: f.playerId,
+    buildingId: warehouse.id, expectedFarmVersion: started.farm.version }))).rejects.toThrow("active work");
+  const other = await fixture();
+  const otherSnapshot = await other.refresh();
+  const otherWarehouse = otherSnapshot.buildings.find(b => b.type === "warehouse")!;
+  const removed = await Effect.runPromise(destroyBuilding(db, { type: "destroy_building", playerId: other.playerId,
+    buildingId: otherWarehouse.id, expectedFarmVersion: otherSnapshot.farm.version }));
+  await expect(Effect.runPromise(shearFlock(db, other.playerId, { ...other.input, expectedFarmVersion: removed.farm.version }))).rejects.toThrow("warehouse");
+  expect((await other.refresh()).farm.production.livestock?.shearing).toBeUndefined();
 });

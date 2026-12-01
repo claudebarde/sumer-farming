@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { InventoryItemKey } from "./inventoryItems";
 
 export const marketItemKeys = [
-  "barley", "brewingVessels", "bakingTools", "emptyBeerJar", "beer", "bread", "flour", "brewersGroats", "donkey", "dates", "sesame", "oil"
+  "barley", "brewingVessels", "bakingTools", "emptyBeerJar", "beer", "bread", "flour", "brewersGroats", "donkey", "dates", "sesame", "oil", "wool", "yarn", "butcherTools"
 ] as const satisfies readonly InventoryItemKey[];
 
 export const MarketItemKeySchema = z.enum(marketItemKeys);
@@ -13,6 +13,9 @@ export type MarketItemKey = z.infer<typeof MarketItemKeySchema>;
 const PROCESSED_FOOD_PRICE = 5;
 
 export const MARKET_ITEM_DEFINITIONS = {
+  butcherTools: { label: "Butcher tools", storage: { type: "estate_inventory" }, npcMarket: { canBuy: true, canSell: false, buyPrice: 20, sellPrice: 1 }, playerMarket: { canCreateSellOrder: false } },
+  wool: { label: "Wool", storage: { type: "estate_inventory" }, npcMarket: { canBuy: true, canSell: true, buyPrice: 6, sellPrice: 3 }, playerMarket: { canCreateSellOrder: true } },
+  yarn: { label: "Yarn", storage: { type: "estate_inventory" }, npcMarket: { canBuy: true, canSell: true, buyPrice: 12, sellPrice: 8 }, playerMarket: { canCreateSellOrder: true } },
   oil: {
     label: "Oil", storage: { type: "estate_inventory" },
     npcMarket: { canBuy: true, canSell: true, buyPrice: 8, sellPrice: 8 },

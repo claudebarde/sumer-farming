@@ -13,6 +13,8 @@ export type ProgressionStats = typeof INITIAL_PROGRESSION_STATS & {
   readonly beerRequestsFulfilled?: number;
   readonly productionSpecialty?: import("./productionSpecialty").ProductionSpecialty;
   readonly level11StartedAt?: string;
+  readonly level12StartedAt?: string;
+  readonly level12Work?: { readonly wool: number; readonly yarn: number; readonly harvests: number };
   readonly level11Work?: { readonly meals: number; readonly harvests: number };
   readonly level10Work?: { readonly sesameHarvests: number; readonly oilProduced: number };
   readonly datesStored?: number;
@@ -28,7 +30,7 @@ export type ProgressionStats = typeof INITIAL_PROGRESSION_STATS & {
     readonly sold: number;
   };
 };
-export const MAX_PLAYABLE_LEVEL = 12;
+export const MAX_PLAYABLE_LEVEL = 13;
 export const LEVEL_10_REQUIRED_PALMS = 2;
 export const LEVEL_10_REQUIRED_DATES = 4;
 export const LEVEL_10_REQUIRED_PRODUCTION = 40;
@@ -58,7 +60,8 @@ export const LEVEL_NAMES = [
   "Established producer",
   "Community member",
   "Farm kitchen",
-  "Shepherd"
+  "Shepherd",
+  "Growing flock"
 ] as const;
 export const LEVEL_UNLOCK_ITEMS = [
   [],
@@ -84,7 +87,8 @@ export const LEVEL_UNLOCK_ITEMS = [
   ["Date palms", "Produce and provisions market", "Dates treats", "Bread oven and brewery upgrades to building level 2"],
   ["Mill upgrade to building level 3", "Barley withering after 24 hours ripe", "Meet neighbours at the market"],
   ["Kitchen", "Cook meals with temporary benefits", "Bread oven and brewery upgrades to building level 3"],
-  ["Sheep pen and sheep care"]
+  ["Sheep pen and sheep care"],
+  ["Butcher’s workshop"]
 ] as const;
 // Notifications use the same unlock definitions in a compact sentence.
 export const LEVEL_UNLOCKS = LEVEL_UNLOCK_ITEMS.map(items => items.join(", "));
@@ -101,7 +105,7 @@ export const BREAD_OVEN_UNLOCK_LEVEL = 6;
 export const canEnterMarket = (level: number = 1) =>
   level >= MARKET_UNLOCK_LEVEL;
 export const marketUnlockLevel = (item: string) =>
-  (item === "sesame" || item === "oil") ? 10 : item === "dates" ? 9 : item === "barley"
+  item === "butcherTools" ? 13 : (item === "wool" || item === "yarn") ? 12 : (item === "sesame" || item === "oil") ? 10 : item === "dates" ? 9 : item === "barley"
     ? MARKET_UNLOCK_LEVEL
     : item === "donkey"
       ? 7

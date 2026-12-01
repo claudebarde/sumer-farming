@@ -1,3 +1,4 @@
+import { MAX_PLAYABLE_LEVEL } from "../game-data/progression";
 import { InteriorPositionSchema } from "../game-data/kitchen";
 import { MealKeySchema } from "../game-data/kitchen";
 import { z } from "zod";
@@ -32,18 +33,21 @@ export const GameCommandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("hire_porter"), marketRoad: WorkerPositionSchema.optional(), idempotencyKey: z.uuid(), expectedFarmVersion: z.int().positive() }),
   z.object({ type: z.literal("upgrade_building"), buildingId: z.uuid(), targetLevel: z.int().min(2), idempotencyKey: z.uuid(), expectedFarmVersion: z.int().positive() }),
   z.object({ type: z.literal("mill_delivery"), action: z.enum(["pickup", "store"]), millId: z.uuid(), expectedFarmVersion: z.int().positive() }),
+  z.object({ type: z.literal("build_butcher_workshop"), target: FarmCoordinateSchema, expectedFarmVersion: z.int().positive() }),
+  z.object({ type: z.literal("build_spinning_workshop"), target: FarmCoordinateSchema, expectedFarmVersion: z.int().positive() }),
   z.object({ type: z.literal("build_sheep_pen"), target: FarmCoordinateSchema, expectedFarmVersion: z.int().positive() }),
   z.object({ type: z.literal("build_oil_mill"), target: FarmCoordinateSchema, expectedFarmVersion: z.int().positive() }),
   z.object({ type: z.literal("build_mill"), target: FarmCoordinateSchema, expectedFarmVersion: z.int().positive() }),
   z.object({ type: z.literal("build_bread_oven"), target: FarmCoordinateSchema, expectedFarmVersion: z.int().positive() }),
   z.object({ type: z.literal("cook_meal"), fromFarm: z.boolean().optional(), interiorPosition: InteriorPositionSchema.optional(), meal: MealKeySchema, buildingId: z.uuid(), farmerPosition: WorkerPositionSchema.optional(), expectedFarmVersion: z.int().positive() }),
+  z.object({ type: z.literal("start_spinning"), farmerPosition: WorkerPositionSchema.optional(), buildingId: z.uuid(), expectedFarmVersion: z.int().positive() }),
   z.object({ type: z.literal("start_baking"), farmerPosition: WorkerPositionSchema.optional(), buildingId: z.uuid(), expectedFarmVersion: z.int().positive() }),
   z.object({ type: z.literal("shrine_offering"), buildingId: z.uuid(), item: z.enum(["bread", "beer"]), expectedFarmVersion: z.int().positive() }),
   z.object({ type: z.literal("build_small_shrine"), target: FarmCoordinateSchema, expectedFarmVersion: z.int().positive() }),
   z.object({ type: z.literal("build_warehouse"), target: FarmCoordinateSchema, expectedFarmVersion: z.int().positive() }),
   z.object({ type: z.literal("production_delivery"), action: z.enum(["pickup", "store"]), buildingId: z.uuid(), expectedFarmVersion: z.int().positive() }),
   z.object({ type: z.literal("destroy_ground_material"), groundItemId: z.uuid(), expectedFarmVersion: z.int().positive() }),
-  z.object({ type: z.literal("claim_farm_level"), expectedLevel: z.int().min(1).max(11), expectedFarmVersion: z.int().positive() }),
+  z.object({ type: z.literal("claim_farm_level"), expectedLevel: z.int().min(1).max(MAX_PLAYABLE_LEVEL - 1), expectedFarmVersion: z.int().positive() }),
   z.object({ type: z.literal("fishing"), action: z.enum(["start", "store", "release"]), target: FarmCoordinateSchema, expectedFarmVersion: z.int().positive() }),
   z.object({ type: z.literal("cast_fishing"), sessionId: z.uuid(), aim: z.number().min(0).max(1) }),
   z.object({ type: z.literal("cancel_fishing"), sessionId: z.uuid() }),

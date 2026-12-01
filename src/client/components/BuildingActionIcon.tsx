@@ -1,3 +1,5 @@
+import wool from "../../assets/sprite_assets/pngs/v2/isometric-test/sheep/wool-bundle.png";
+import yarn from "../../assets/sprite_assets/pngs/v2/isometric-test/wool-workshop/yarn-bundle.png";
 import sesame from "../../assets/sprite_assets/pngs/v2/isometric-test/sesame/sesame-basket-isometric.png";
 import oil from "../../assets/sprite_assets/pngs/v2/isometric-test/brewery/jar-oil-single.png";
 import dates from "../../assets/sprite_assets/pngs/v2/isometric-test/date-palms/baskets-dates.webp";
@@ -24,7 +26,7 @@ import irrigation from "../../assets/sprite_assets/pngs/v2/isometric-test/canals
 import road from "../../assets/sprite_assets/pngs/v2/isometric-test/roads/road-ne-sw.png";
 import { FARM_SPRITES } from "../../assets/farmSprites";
 
-const actionImages = { sesame, oil, dates, farm, shekels, settings, upgrade, water: FARM_SPRITES.water, beer: FARM_SPRITES.beerJars, barley: FARM_SPRITES.harvestedBarley, leaderboard, neighbourhood, manage, flour, groats, brewBeer, emptyJars, bread, donkey, destroy: pickaxe, plantBarley, harvestBarley, walk, irrigation, road, fish: FARM_SPRITES.fish, reed: FARM_SPRITES.reedBundle, clay: FARM_SPRITES.brickPile } as const;
+const actionImages = { wool, yarn, sesame, oil, dates, farm, shekels, settings, upgrade, water: FARM_SPRITES.water, beer: FARM_SPRITES.beerJars, barley: FARM_SPRITES.harvestedBarley, leaderboard, neighbourhood, manage, flour, groats, brewBeer, emptyJars, bread, donkey, destroy: pickaxe, plantBarley, harvestBarley, walk, irrigation, road, fish: FARM_SPRITES.fish, reed: FARM_SPRITES.reedBundle, clay: FARM_SPRITES.brickPile } as const;
 
 const actionSymbols = { confirm: CheckIcon, cancel: Cross2Icon, refresh: ReloadIcon, previous: ArrowLeftIcon, next: ArrowRightIcon } as const;
 type ActionIconKind = keyof typeof actionImages | keyof typeof actionSymbols;

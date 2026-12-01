@@ -315,3 +315,11 @@ separate from the questions future discussions need to resolve.
 - Are rates specified as faster work or reduced duration, and do accepted queues retain bonuses?
 - How do hunger modifiers preserve elapsed credit when replaced mid-meal interval?
 - What does the UI show for ingredients, replacement, ongoing work and benefit expiry?
+
+## Promotional gameplay stills
+
+- **Output and crop:** Which landscape/portrait formats, resolution and central safe area must the composition support?
+- **Scene scope:** Gameplay-only artwork or visible controls/logo? Which real features and progression stage should be represented?
+- **Composition:** Central activity, supporting buildings, appearance variants, animal ages/counts, scenery, lighting and occlusion priorities.
+- **Isolation and reproducibility:** Use staged state without changing player saves; freeze poses and record layout so revisions/export are repeatable.
+- **Review:** Validate the full landscape and intended portrait crop before treating a draft as final promotional artwork.

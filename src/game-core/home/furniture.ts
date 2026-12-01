@@ -1,4 +1,4 @@
-import { furniturePosition, furnitureGroundAnchor, tabletopLayoutError } from "./furnitureSurfaces";
+import { furniturePosition, furnitureGroundAnchor, furnitureOrientation, tabletopLayoutError } from "./furnitureSurfaces";
 import { furnitureDefinition, type FurniturePlacement } from "../../game-data/homeFurniture";
 import { INTERIOR_ENTRY, insideObstacle, interiorPath, type InteriorPoint } from "./interiorNavigation";
 import { furnitureFloorContains, furnitureVisibleEnough, tableHasWallClearance } from "./furniturePlacement";
@@ -9,7 +9,7 @@ export const furnitureLayoutError = (items: readonly FurniturePlacement[], farme
   if (surfaceError) return surfaceError;
   for (const item of items) {
     if (!tableHasWallClearance(item)) return "Leave space between the table and the wall.";
-    if (!furnitureVisibleEnough({ ...item, ...furniturePosition(item, items) }, furnitureGroundAnchor(item, items))) return "Keep enough of the item visible to select it.";
+    if (!furnitureVisibleEnough({ ...item, ...furniturePosition(item, items), orientation: furnitureOrientation(item, items) }, furnitureGroundAnchor(item, items))) return "Keep enough of the item visible to select it.";
   }
   const obstacles = furnitureObstacles(items);
   for (let i = 0; i < obstacles.length; i++) {

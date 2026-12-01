@@ -1,3 +1,4 @@
+import { festivalCropTiming } from "./festivalGrowth";
 import { awardPoints } from "./playerPoints";
 import { barleyHarvestYield, barleyHasExpired } from "../../game-core/farm/barleyDecay";
 import { and, eq, sql } from "drizzle-orm";
@@ -133,7 +134,7 @@ export const advanceBatchPlanting = async (tx: DatabaseTransaction, farm: typeof
       if (existing.length) break; // Never overwrite another crop or consume its seed.
       await tx.insert(farmCrops).values({ farmId: farm.id, cropKey: batch.cropKey ?? "barley", decayEligible: batch.decayEligible ?? false, ...target,
         sowingStartedAt: new Date(deadline), plantedAt,
-        growthCompletesAt: new Date(plantedAt.getTime() + CROP_DEFINITIONS[batch.cropKey ?? "barley"].growthDurationMs) });
+        ...await festivalCropTiming(tx, farm.playerId, batch.cropKey ?? "barley", plantedAt, new Date(plantedAt.getTime() + CROP_DEFINITIONS[batch.cropKey ?? "barley"].growthDurationMs)) });
       if (batch.cropKey !== "sesame") {
         cultivationStartedAt ??= new Date(deadline);
         nextBarleyConsumptionAt ??= new Date(deadline + BARLEY_CONSUMPTION_INTERVAL_MS);

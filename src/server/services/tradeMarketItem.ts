@@ -176,7 +176,7 @@ const executeStorageTrade = (
               ? marketDefinition.canBuy
               : marketDefinition.canSell;
 
-          if (!tradeIsAvailable || (input.itemKey === "donkey" && farm.level < 7) || (input.itemKey === "dates" && farm.level < 9) || ((input.itemKey === "sesame" || input.itemKey === "oil") && farm.level < 10)) {
+          if (!tradeIsAvailable || (input.itemKey === "butcherTools" && farm.level < 13) || ((input.itemKey === "wool" || input.itemKey === "yarn") && farm.level < 12) || (input.itemKey === "donkey" && farm.level < 7) || (input.itemKey === "dates" && farm.level < 9) || ((input.itemKey === "sesame" || input.itemKey === "oil") && farm.level < 10)) {
             return {
               type: "rule_error",
               rule: {
@@ -335,7 +335,7 @@ const executeTrade = (
 ): Effect.Effect<FarmSnapshot, MarketTradeError> =>
   match(trade.input.itemKey)
     .returnType<Effect.Effect<FarmSnapshot, MarketTradeError>>()
-    .with("barley", "brewingVessels", "bakingTools", "emptyBeerJar", "beer", "bread", "flour", "brewersGroats", "donkey", "dates", "sesame", "oil", () => executeStorageTrade(database, trade))
+    .with("butcherTools", "barley", "brewingVessels", "bakingTools", "emptyBeerJar", "beer", "bread", "flour", "brewersGroats", "donkey", "dates", "sesame", "oil", "wool", "yarn", () => executeStorageTrade(database, trade))
     .exhaustive();
 
 export const buyFromNpcMarket = (

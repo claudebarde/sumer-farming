@@ -11,7 +11,7 @@ type Position = { column: number; row: number };
 export const planProductionJourney = (
   snapshot: FarmSnapshot, targetId: string, now: number,
   hints: { farmerPosition?: Position; donkeyPosition?: Position },
-  kind: "baking" | "brewing" | "milling" | "donkeyMilling" | "cooking",
+  kind: "baking" | "brewing" | "milling" | "donkeyMilling" | "cooking" | "spinning",
   cookingIngredients: Partial<Record<"flour" | "oil" | "dates" | "sesame" | "brewersGroats", number>> = {}
 ): ProductionJourney | null => {
   const buildings = snapshot.buildings.map(b => ({ ...b, completesAt: Date.parse(b.completesAt) }));
@@ -47,8 +47,8 @@ export const planProductionJourney = (
   }
   const carried = snapshot.farm.carriedItem?.itemKey === "barley" ? snapshot.farm.carriedItem.quantity : 0;
   const supplyStops: NonNullable<ProductionJourney["supplyStops"]> = [];
-  if (kind === "cooking" || target.type === "oilMill" || kind === "baking" || kind === "brewing") {
-    const item = target.type === "oilMill" ? "sesame" : kind === "baking" ? "flour" : "brewersGroats";
+  if (kind === "spinning" || kind === "cooking" || target.type === "oilMill" || kind === "baking" || kind === "brewing") {
+    const item = kind === "spinning" ? "wool" : target.type === "oilMill" ? "sesame" : kind === "baking" ? "flour" : "brewersGroats";
     const ingredients = kind === "cooking" ? cookingIngredients : { [item]: target.type === "oilMill" ? (kind === "donkeyMilling" ? 9 : 3) : 2 };
     for (const [ingredient, required] of Object.entries(ingredients)) {
       const locations = storedLocations(snapshot.inventory.find(i => i.itemKey === ingredient), snapshot.buildings, now);
@@ -59,7 +59,7 @@ export const planProductionJourney = (
         const source = buildings.find(b => b.id === id);
         const sourceStop = id === "farm" ? home : source && stop(source);
         if (!sourceStop || !append(sourceStop)) return null;
-        supplyStops.push({ index: path.length - 1, quantity, itemKey: ingredient as "flour" | "oil" | "dates" | "sesame" | "brewersGroats", buildingId: source?.id ?? null,
+        supplyStops.push({ index: path.length - 1, quantity, itemKey: ingredient as "wool" | "flour" | "oil" | "dates" | "sesame" | "brewersGroats", buildingId: source?.id ?? null,
           column: source?.column ?? INITIAL_FARM_CONFIG.buildingBounds.minimumColumn,
           row: source?.row ?? INITIAL_FARM_CONFIG.buildingBounds.minimumRow });
         remaining -= quantity;

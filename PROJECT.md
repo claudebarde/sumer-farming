@@ -8,8 +8,7 @@ rules remain in [game-rules.md](game-rules.md).
 
 Keep milestones, development plans and implementation status in project documentation,
 never in player-facing interface copy. The level popup shows playable unlocks,
-requirements/progress and offering costs. At the current level cap, show a concise
-highest-available-level message rather than unfinished requirements or roadmap text.
+requirements/progress and offering costs. Level 13 is claimable with the approved objectives and offering. It is the current cap. Butcher workshop construction is available (one level-1 2×2 workshop, road access, 40 shekels + 6 clay + 2 reeds, 3 minutes); butcher tools are available as permanent equipment for 20 shekels from level 13; meat processing remains planned and unavailable. Do not list unfinished unlocks.
 
 By level 10 the player should have access to the full core farm experience and
 the social feature set. Earlier levels introduce those systems gradually. Selected
@@ -44,6 +43,25 @@ rules and saved-job compatibility remain in use.
 
 ## Interface styling
 
+On initial game load, the shared top container stays hidden until the first map frame is rendered, then fades in and slides down 50px over one second. Reserve its layout space to avoid shifting the map. Do not replay on counter updates, scene switches or tab recovery; reduced-motion mode reveals it immediately.
+
+Each festival popup has a thematic icon before its title. Ask the user which
+header icon to use when designing each new festival. The Festival of growth uses
+the existing barley bundle icon.
+
+All selectable goods waiting outside a production building must use the shared
+yellow silhouette outline, including future products. Register output sprites in
+the scene’s shared output collection so selection highlighting is applied centrally.
+
+Popup action buttons fill the available content width, keeping the popup’s
+existing side padding. Use the shared BuildingActionButton style. Header icon
+controls and explicitly grouped actions (such as Customize / Enter / Cook)
+retain their compact layouts; each grouped action fills its assigned column.
+
+Warehouse storage tables must stay balanced as resources unlock: the two columns
+may differ by at most one row. Keep reeds and clay together at the end of the
+right column; dates may move to the left column to maintain balance.
+
 Countdowns must omit zero leading hours: show `57m`, never `0h 57m`.
 Keep explicit units for all displayed values. Use `countdownLabel` for seconds
 precision and `minuteCountdownLabel` for minute precision; apply the same rule
@@ -76,7 +94,7 @@ Building shadows have two approved design options (November 4):
 
 The user chooses the shadow style for each building. Ask which style to use
 when discussing every new building; do not choose automatically from its shape.
-The brewery (both courtyard orientations) and small shrine use the approved
+The brewery (both courtyard orientations), small shrine and spinning workshop use the
 cone style in `coneBuildingShadow.ts`. Other buildings retain their existing
 projection. Keep both styles consistent in colour, opacity and sun direction.
 Shadow timing is cosmetic only and must never affect production or progression.
@@ -95,7 +113,7 @@ muted terracotta `#C58A70`, border `#985B46`, dark brown text, and hover
 `#B97A60`. Apply it in building popups and demolition confirmations; preserve
 the shared disabled appearance while a request is pending.
 
-Popup farmer availability uses disabled actions with the concise label “The farmer is busy”. Do not add separate carried-item or worker-activity explanations to tile/building popups. Retain relevant storage warnings and the building’s own production progress.
+Popup farmer availability generally uses disabled actions with the concise label “The farmer is busy”. In the sheep pen, hide feeding/shearing buttons while the farmer is busy and replace the available action group with one shared `InfoAlert` saying “The farmer is busy”, avoiding duplicate disabled buttons. Show the sheep pen’s “Shear flock” button only when shearing is available; hide it for feeding, storage, readiness or other blockers rather than displaying a disabled explanation. Do not add separate carried-item or worker-activity explanations to tile/building popups. Retain relevant storage warnings and the building’s own production progress.
 
 Keep popup text to a minimum. Show only information needed to make the current
 decision or understand a blocker; avoid routine explanatory sentences beneath
@@ -2111,3 +2129,56 @@ pickup. Individual care stores accumulated fed growth and the current fed interv
 including offline catch-up. The flock shares a 12-hour schedule, with 48-hour grace.
 The pen table and shared WorkProgress present the saved state. First wool readiness
 is visible; shearing, wool storage/output and meat processing are separate future work.
+
+Dog corner occlusion uses `dogDepth.ts`: keep foot-based depth, correcting only
+against visible building parts whose footprint front face is behind the dog’s
+feet and whose projected horizontal span overlaps its body. Use the same resolver
+on scene redraw and every movement frame. The farmhouse, market and all catalogue
+buildings share this rule; do not pin the dog above the entire scene.
+
+Background startup: allow the initial farm snapshot request while hidden. The
+shared loading monitor pumps active world loaders on a timer while hidden because
+Phaser normally advances queued downloads on animation frames. Never run world
+simulation or rendering from that timer. Keep the loading cover until the first
+valid visible render, and count only visible time for the slow-loading warning.
+Dispose background timers with the monitor. Browser suspension/discard can still
+pause all execution; returning must resume normal loading without a forced reload.
+
+## Festival crop timing
+
+Saved festival registration receipts define growth windows. `festivalGrowth.ts`
+calculates 1.25× progress only within those intervals, preserves the original
+crop completion time in nullable `farm_crops.festival_growth` metadata, and saves
+the effective `growthCompletesAt`. All planting entry points, including offline
+batch planting, use this timing. Lifecycle reconciliation runs before queued
+harvests and barley decay; repeated reads must not compound the bonus or bump
+versions unnecessarily. Shared progress/milestone helpers keep crop bars and
+sprite transitions consistent across festival boundaries. Never use the musician,
+client clock or animation callbacks to award growth. Barley decay remains relative
+to actual ripening with its original grace durations.
+
+
+## Crafted household furnishings
+
+The woven wool cushion is the first crafted furnishing. `craftCushion` locks the
+farm, reconciles lifecycle, checks a completed spinning workshop and deducts
+2 yarn + 1 wool through physical storage helpers in the same transaction as
+`homeAppearance.craftedFurniture`. This permanent one-copy entitlement guards
+retries and concurrent requests; never trust ownership from appearance/layout
+requests. Exterior writes preserve it. No migration is needed for the optional
+JSON field. Crafting is immediate, with no animation or production timer.
+The cushion uses the shared furniture artwork and sharpening pipeline. Its
+optional `surface: "mat"` stores local coordinates relative to the reed mat,
+parallel to table attachments. Moving/rotating a mat carries its cushion; removing
+the mat puts the cushion away without removing ownership. Floor placement remains
+available. Saved and preview rendering, clipping, visitor views and miniature
+home previews share the surface position/orientation helpers.
+
+Crafted furnishings now share `CRAFTED_FURNITURE` recipes and the validated
+`/api/home-furniture/craft/:key` endpoint. Both woven rugs cost 4 yarn and use
+sleeping-mat dimensions, standard floor placement and rotation. Ownership is
+appended atomically, preserving the cushion and other designs. All crafted keys
+require server-verified ownership for placement. Rugs have no gameplay bonus.
+
+### Level-13 butcher tools
+From farm level 13, Supplies and equipment sells one permanent set of butcher tools for **20 shekels**. The set contains a copper-alloy knife and a flint blade. Only one set can be owned; tools cannot be sold or listed on the player market. No wear, consumption or replacement costs apply. Ownership survives reloads and demolition of the butcher workshop. The approved two-tool icon also represents level 13 in the top container. Meat processing remains planned.

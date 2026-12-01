@@ -1,3 +1,4 @@
+import { reconcileFestivalGrowth } from "./festivalGrowth";
 import { setStoredQuantity } from "./physicalStorage";
 import { advanceLivestock } from "../../game-core/farm/livestock";
 import { settleAttendance } from "./attendance";
@@ -83,10 +84,14 @@ export const advanceFarmLifecycle = async (
     if (shear && !shear.settled && shear.completesAt <= now.getTime()) {
       const [stock] = await transaction.select().from(farmInventory).where(and(eq(farmInventory.farmId, farm.id), eq(farmInventory.itemKey, "wool")));
       await setStoredQuantity(transaction, farm.id, "wool", (stock?.quantity ?? 0) + shear.quantity, now, shear.warehouseId);
+      if (farm.level === 12) {
+        const work = farm.progressionStats.level12Work ?? { wool: 0, yarn: 0, harvests: 0 };
+        farm = { ...farm, progressionStats: { ...farm.progressionStats, level12Work: { ...work, wool: work.wool + shear.quantity } } };
+      }
       livestock = { ...livestock, shearing: { ...shear, settled: true } };
     }
     if (livestock !== farm.production.livestock) {
-      const [updated] = await transaction.update(farms).set({ production: { ...farm.production, livestock }, version: sql`${farms.version} + 1`, updatedAt: now }).where(eq(farms.id, farm.id)).returning();
+      const [updated] = await transaction.update(farms).set({ progressionStats: farm.progressionStats, production: { ...farm.production, livestock }, version: sql`${farms.version} + 1`, updatedAt: now }).where(eq(farms.id, farm.id)).returning();
       farm = updated!;
     }
   }
@@ -196,6 +201,7 @@ export const advanceFarmLifecycle = async (
     await transaction.update(farms).set({ progressionStats }).where(eq(farms.id, farm.id));
     farm = { ...farm, progressionStats };
   }
+  farm = await reconcileFestivalGrowth(transaction, farm, now);
   farm = await advanceBatchPlanting(transaction, farm, now);
   // Reconcile queued harvests at their saved deadlines before clearing expired crops.
   const expired = await transaction.delete(farmCrops).where(and(
@@ -239,13 +245,15 @@ export const advanceFarmLifecycle = async (
   const readyBreweries = await transaction.select().from(farmBuildings).where(and(
     eq(farmBuildings.farmId, farm.id), eq(farmBuildings.type, "brewery"), lte(farmBuildings.beerReadyAt, now)
   ));
+  const readySpins = Object.entries(farm.production.spinning ?? {}).filter(([, job]) => Date.parse(job.completesAt) <= now.getTime());
   const readyBakes = Object.entries(farm.production.baking).filter(([, job]) => Date.parse(job.completesAt) <= now.getTime());
   const porterReadyAt = Object.fromEntries([
     ...readyBreweries.map(b => [b.id, b.beerReadyAt!.getTime()] as const),
+    ...readySpins.map(([id, job]) => [id, Date.parse(job.completesAt)] as const),
     ...readyBakes.map(([id, job]) => [id, Date.parse(job.completesAt)] as const),
     ...millingJobs(farm).filter(job => Date.parse(job.completesAt) <= now.getTime()).map(job => [job.buildingId, Date.parse(job.completesAt)] as const)
   ]);
-  if (readyBreweries.length > 0 || readyBakes.length > 0) {
+  if (readyBreweries.length > 0 || readyBakes.length > 0 || readySpins.length > 0) {
     const pending = { ...farm.production.pending };
     let beerProduced = 0;
     for (const brewery of readyBreweries) {
@@ -254,9 +262,10 @@ export const advanceFarmLifecycle = async (
       beerProduced += quantity;
       await transaction.update(farmBuildings).set({ beerReadyAt: null, beerServed: 0 }).where(eq(farmBuildings.id, brewery.id));
     }
+    for (const [id, job] of readySpins) pending[id] = { itemKey: "yarn", quantity: (pending[id]?.quantity ?? 0) + job.output };
     for (const [id, job] of readyBakes) pending[id] = { itemKey: "bread", quantity: (pending[id]?.quantity ?? 0) + job.output };
     const [updated] = await transaction.update(farms).set({
-      production: { ...farm.production, pending, brewing: Object.fromEntries(Object.entries(farm.production.brewing ?? {}).filter(([id]) => !readyBreweries.some(b => b.id === id))), baking: Object.fromEntries(Object.entries(farm.production.baking).filter(([, job]) => Date.parse(job.completesAt) > now.getTime())) },
+      production: { ...farm.production, pending, spinning: Object.fromEntries(Object.entries(farm.production.spinning ?? {}).filter(([, job]) => Date.parse(job.completesAt) > now.getTime())), brewing: Object.fromEntries(Object.entries(farm.production.brewing ?? {}).filter(([id]) => !readyBreweries.some(b => b.id === id))), baking: Object.fromEntries(Object.entries(farm.production.baking).filter(([, job]) => Date.parse(job.completesAt) > now.getTime())) },
       progressionStats: { ...farm.progressionStats,
         productionSpecialty: recordSpecialtyProduction(farm.progressionStats.productionSpecialty, { beer: beerProduced, bread: readyBakes.reduce((sum, [, job]) => sum + job.output, 0) }),
         beerProduced: farm.progressionStats.beerProduced + beerProduced,

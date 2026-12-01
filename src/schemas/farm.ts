@@ -95,6 +95,7 @@ export const FarmSnapshotSchema = z.object({
       id: z.uuid(),
       cropKey: CropKeySchema,
       decayEligible: z.boolean().optional(),
+      festivalGrowth: z.object({ baseCompletesAt: z.number(), intervals: z.array(z.object({ startsAt: z.number(), endsAt: z.number() })) }).nullable().optional(),
       column: z.int(),
       row: z.int(),
       sowingStartedAt: z.iso.datetime(),

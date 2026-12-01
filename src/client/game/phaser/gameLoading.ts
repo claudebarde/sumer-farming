@@ -26,8 +26,16 @@ export const monitorGameLoading = (game: Phaser.Game, worlds: readonly Phaser.Sc
     scene.events.on(Phaser.Scenes.Events.START, loading);
     scene.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, failed);
   }
+  // Browsers suspend animation frames in hidden tabs. Keep only the loaders
+  // progressing; never step simulation, animations or rendering in this timer.
+  const pump = () => {
+    if (!document.hidden || graphicsLost || state === "error") return;
+    for (const scene of worlds) if (scene.load.isLoading()) scene.load.update();
+  };
+  const backgroundLoader = setInterval(pump, 250);
   document.addEventListener("visibilitychange", visibility);
   return () => {
+    clearInterval(backgroundLoader);
     game.events.off(Phaser.Core.Events.POST_RENDER, rendered);
     game.renderer.off(Phaser.Renderer.Events.LOSE_WEBGL, lost);
     game.renderer.off(Phaser.Renderer.Events.RESTORE_WEBGL, restored);

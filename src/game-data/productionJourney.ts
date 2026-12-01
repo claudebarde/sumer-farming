@@ -13,7 +13,7 @@ export const ProductionJourneySchema = z.object({
   supplyIndex: z.int().nonnegative(),
   supplyStops: z.array(z.object({ index: z.int().nonnegative(), quantity: z.int().positive(),
     buildingId: z.string().nullable(), column: z.int(), row: z.int(),
-    itemKey: z.enum(["flour", "oil", "dates", "sesame", "brewersGroats"]).optional() })).optional(),
+    itemKey: z.enum(["flour", "oil", "dates", "sesame", "brewersGroats", "wool"]).optional() })).optional(),
   donkeyPickupIndex: z.int().nonnegative().optional(),
   donkeyDropIndex: z.int().nonnegative().optional()
 });

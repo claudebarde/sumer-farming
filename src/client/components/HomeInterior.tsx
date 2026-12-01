@@ -212,7 +212,7 @@ export default function HomeInterior({ onClose, snapshot, clock, onSaved, visit 
             <Dialog.Overlay className={`${drawerStyles["manage-dialog-overlay"]} ${styles.drawerOverlay}`} />
             <Dialog.Content className={`${drawerStyles["manage-dialog-content"]} ${kitchen.drawer} ${styles.furnitureDrawer}`} aria-describedby={undefined}>
               <header className={kitchen.drawerHeader}><Dialog.Title>Furnish your home</Dialog.Title><Dialog.Close asChild><button aria-label="Close furniture"><Cross2Icon aria-hidden="true" /></button></Dialog.Close></header>
-              <HomeFurnitureCatalogue attendance={snapshot.farm.progression?.stats.attendance} earned={snapshot.farm.progression?.stats.achievementTreasures ?? []} level={snapshot.farm.progression?.level ?? 1} furniture={appearance.furniture ?? []}
+              <HomeFurnitureCatalogue now={clock} snapshot={snapshot} onCrafted={onSaved} attendance={snapshot.farm.progression?.stats.attendance} earned={snapshot.farm.progression?.stats.achievementTreasures ?? []} level={snapshot.farm.progression?.level ?? 1} furniture={appearance.furniture ?? []}
                 onSelect={(key, placed) => {
                   setFurnishOpen(false); scene.current?.lockFurniture(false);
                   if (placed) setSelected(key); else choose(key);

@@ -1,3 +1,4 @@
+import FestivalDialog from "./FestivalDialog";
 import RulesLink from "./RulesLink";
 import { randomId } from "../randomId";
 import { useEffect, useId, useRef, useState } from "react";
@@ -99,6 +100,9 @@ export default function ZigguratDialog({ open, onOpenChange, farmId, onState }: 
   const stage = data && (data.state.type === "fundraising" || data.state.type === "building") ? ZIGGURAT_STAGES[data.state.stage]! : ZIGGURAT_STAGES[0];
   const materialLimit = (item: ZigguratResource) => data ? Math.max(0, Math.min(data.stock[item] - (item === "barley" ? 1 : 0), stage.materials[item] - data.funded[item])) : 0;
   const canDonate = data?.canParticipate && ZIGGURAT_RESOURCES.some(key => quantities[key] > 0) && ZIGGURAT_RESOURCES.every(key => quantities[key] <= materialLimit(key));
+  if (data?.state.type === "complete") return open ? <FestivalDialog
+    farmId={farmId} now={now} stock={data.stock} contributor={data.contributionPoints > 0} onOpenChange={onOpenChange}
+  /> : null;
   return <Dialog.Root open={open} onOpenChange={onOpenChange}>
     <Dialog.Portal>
       <Dialog.Overlay className={common["market-dialog-overlay"]} />
@@ -181,7 +185,6 @@ export default function ZigguratDialog({ open, onOpenChange, farmId, onState }: 
             <ProductionProgress job={data.state} now={now} label={`${stage.name} construction`} />
             <p>Your farmer remains available.</p>
           </section>}
-          {data?.state.type === "complete" && <InfoAlert>Your neighbourhood ziggurat is complete.</InfoAlert>}
           {data && data.contributionPoints > 0 && <p>Your contribution: <strong>{data.contributionPoints} points</strong></p>}
 
 

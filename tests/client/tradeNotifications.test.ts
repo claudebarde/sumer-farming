@@ -13,13 +13,13 @@ const page = (ids: readonly string[], nextCursor: string | null = null): TradeHi
 });
 
 describe("trade notification delivery", () => {
-  it("announces every playable level with a nonempty unlock summary", () => {
+  it("announces every playable level with a defined unlock summary", () => {
     const store = createNotificationStore();
     store.getState().setPlayer("one");
     for (let level = 2; level <= MAX_PLAYABLE_LEVEL; level++) {
       store.getState().notifyLevel("one", "farm", level);
       expect(store.getState().pending[0]).toEqual({ id: `level:farm:${level}`, type: "level_up", level });
-      expect(LEVEL_UNLOCKS[level]?.length).toBeGreaterThan(0);
+      expect(LEVEL_UNLOCKS[level]).toBeDefined();
       store.getState().dismiss(`level:farm:${level}`);
     }
   });

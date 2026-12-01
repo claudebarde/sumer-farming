@@ -1,3 +1,14 @@
+import butcherIdleUrl from "../../../../assets/sprite_assets/pngs/v2/isometric-test/sheep/butcher-workshop/idle.png";
+import { createSheepFeedingAnimation, feedingWorkElapsed } from "../sheepFeedingAnimation";
+import { festivalMusicianActive } from "../../../../game-data/festivals";
+import type { FestivalStatus } from "../../../../schemas/festival";
+import { festivalRoadRoute, roadCellKey } from "../festivalRoadTour";
+import { spinningWorkPosition } from "../spinningWorkPosition";
+import yarnUrl from "../../../../assets/sprite_assets/pngs/v2/isometric-test/wool-workshop/yarn-bundle.png";
+import { preloadSpinningFarmer, prepareSpinningFarmer, spinningFarmerFrame } from "../spinningFarmerAnimation";
+import spinningWorkshopUrl from "../../../../assets/sprite_assets/pngs/v2/isometric-test/wool-workshop/wool-spinning-workshop-idle.png";
+import spinningFarmerUrl from "../../../../assets/sprite_assets/pngs/v2/isometric-test/wool-workshop/farmer-spinning-idle.png";
+import { dogDepth } from "../dogDepth";
 import { preloadShearing, prepareShearing, shearingTexture, woolCarryingTexture } from "../shearingAnimation";
 import { createLambFollowers, createPenAnimals } from "../livestockRendering";
 import { livestockPathPose } from "../../../../game-data/livestock";
@@ -16,7 +27,7 @@ import { farmerSleepPose, farmerHomeEntryDuration, type FarmerSleepPlan } from "
 import { FARMER_REED_SOURCES, FARMER_REED_BOUNDS, farmerReedCarryTexture } from "../farmerReedCarry";
 import { materialGatheringPose } from "../materialGatheringPresentation";
 import { FARMER_CLAY_SOURCES, FARMER_CLAY_BOUNDS, farmerClayCarryTexture } from "../farmerClayCarry";
-import { preloadSheepPreview, prepareSheepTextures, createSheepAnimationPreview } from "../sheepAnimationPreview";
+import { preloadSheepTextures, prepareSheepTextures, SHEEP_PEN_GRASS_TEXTURE } from "../sheepTextures";
 import { preloadGazelles, createGazelleWildlife } from "../gazelleWildlife";
 import { randomId } from "../../../randomId";
 import { productionGains } from "../productionGains";
@@ -157,7 +168,7 @@ const scenery = { bush01, bush02, rocks01, rocks02 };
 const crops = { sown, growing, ripe, withering };
 const fallback = { oil: oilJarUrl, beer: FARM_SPRITES.beerJars, water: FARM_SPRITES.water, reeds: FARM_SPRITES.reeds, barley: FARM_SPRITES.harvestedBarley, reed: FARM_SPRITES.reedBundle, clay: FARM_SPRITES.brickPile,
   ...DATE_PALM_SOURCES, dateHarvestBaskets, shrineBreadTable: shrineBreadTableUrl, shrineBeerTable: shrineBeerTableUrl,
-  sheepPen: sheepPenUrl, sheepPenRear: sheepPenRearUrl, oilMill: oilMillIdleUrl, mill: FARM_SPRITES.mill, brewery: breweryUrl, breadOven: breadOvenUrl, warehouse: warehouseUrl, smallShrine: smallShrineUrl };
+  butcherWorkshop: butcherIdleUrl, yarn: yarnUrl, spinningWorkshop: spinningWorkshopUrl, sheepPen: sheepPenUrl, sheepPenRear: sheepPenRearUrl, oilMill: oilMillIdleUrl, mill: FARM_SPRITES.mill, brewery: breweryUrl, breadOven: breadOvenUrl, warehouse: warehouseUrl, smallShrine: smallShrineUrl };
 
 /** Saved-world presentation and selection. Economic commands stay in React/server. */
 export class IsometricFarmScene extends Phaser.Scene {
@@ -195,11 +206,6 @@ export class IsometricFarmScene extends Phaser.Scene {
   private baseZoom = 1;
   private penAnimals = new Map<string, ReturnType<typeof createPenAnimals>>();
   private lambFollowers?: ReturnType<typeof createLambFollowers>;
-  private sheepPreview?: ReturnType<typeof createSheepAnimationPreview>;
-  setSheepPreview(active: boolean) {
-    this.sheepPreview?.destroy(); this.sheepPreview = undefined;
-    if (active && this.ready) this.sheepPreview = createSheepAnimationPreview(this);
-  }
   private gazelleWildlife?: ReturnType<typeof createGazelleWildlife>;
   private drawnAt = 0;
   private renderedKey = "";
@@ -273,6 +279,7 @@ export class IsometricFarmScene extends Phaser.Scene {
     return true;
   }
 
+  private feedingAnimation: ReturnType<typeof createSheepFeedingAnimation> | null = null;
   private harvestPreviewOriginal: FarmSnapshot | null = null;
   private harvestPreviewFarmer: IsoCell | null = null;
   private readonly harvestGainEffect = new HarvestGainEffect(this);
@@ -305,6 +312,60 @@ export class IsometricFarmScene extends Phaser.Scene {
   private processionStartedAt: number | null = null;
   private lastCelebratedLevel = 0;
   private musicians: Phaser.GameObjects.Image[] = [];
+  private festivalStatus: FestivalStatus | null = null;
+  private festivalClockOffset = 0;
+  private festivalWasActive = false;
+  private festivalActor: Phaser.GameObjects.Image | null = null;
+  private festivalCell: IsoCell = { column: config.worldBounds.minimumColumn, row: config.roadRow };
+  private festivalRoute: IsoCell[] = [];
+  private festivalVisits = new Map<string, number>();
+  private festivalStep = 0;
+  private festivalPause = 0;
+  private festivalElapsed = 0;
+  setFestivalParticipation(status: FestivalStatus | null, offset: number) {
+    this.festivalStatus = status; this.festivalClockOffset = offset;
+  }
+  private updateFestivalMusician(delta: number) {
+    const active = festivalMusicianActive(this.festivalStatus, Date.now() + this.festivalClockOffset);
+    if (!active) {
+      this.festivalActor?.destroy(); this.festivalActor = null; this.festivalWasActive = false;
+      return;
+    }
+    if (!this.festivalWasActive) {
+      this.festivalRoute = []; this.festivalVisits.clear(); this.festivalStep = 0; this.festivalPause = 0;
+      this.festivalCell = { column: Math.max(config.worldBounds.minimumColumn, Math.min(config.worldBounds.maximumColumn, Math.round(this.farmerCell.column))), row: config.roadRow };
+      this.festivalWasActive = true;
+    }
+    const now = Date.now();
+    if (!this.festivalActor) this.festivalActor = this.add.image(0, 0, "lyre-female-walk-0").setOrigin(.5, 108 / 128).setDisplaySize(72, 72);
+    const roads = [
+      ...Array.from({ length: config.worldBounds.maximumColumn - config.worldBounds.minimumColumn + 1 }, (_, i) => ({ column: config.worldBounds.minimumColumn + i, row: config.roadRow })),
+      ...this.snapshot.farm.roads.filter(r => !r.removing && (r.completesAt ?? 0) <= now)
+    ];
+    const keys = new Set(roads.map(roadCellKey));
+    if (!keys.has(roadCellKey(this.festivalCell))) {
+      this.festivalCell = { column: config.worldBounds.minimumColumn, row: config.roadRow };
+      this.festivalRoute = []; this.festivalStep = 0;
+    }
+    if (this.festivalRoute.some(cell => !keys.has(roadCellKey(cell)))) { this.festivalRoute = []; this.festivalStep = 0; }
+    const dt = Math.min(delta, 80);
+    this.festivalElapsed += dt;
+    this.festivalPause = Math.max(0, this.festivalPause - dt);
+    if (!this.festivalRoute.length && this.festivalPause === 0) this.festivalRoute = festivalRoadRoute(roads, this.festivalCell, this.festivalVisits);
+    const target = this.festivalRoute[0];
+    const moving = !!target && this.festivalPause === 0 && !this.reducedMotion?.matches;
+    if (moving) this.festivalStep = Math.min(1, this.festivalStep + dt / 1400);
+    const from = isoPoint(this.festivalCell), to = isoPoint(target ?? this.festivalCell);
+    if (moving && to.x !== from.x) this.festivalActor.setFlipX(to.x < from.x);
+    this.festivalActor.setTexture(`lyre-female-walk-${moving ? Math.floor(this.festivalElapsed / 220) % 4 : 0}`).setDisplaySize(72, 72)
+      .setPosition(from.x + (to.x - from.x) * this.festivalStep, from.y + (to.y - from.y) * this.festivalStep);
+    this.festivalActor.setDepth(this.festivalActor.y + 2);
+    if (target && this.festivalStep >= 1) {
+      this.festivalCell = target; this.festivalRoute.shift(); this.festivalStep = 0;
+      const key = roadCellKey(target); this.festivalVisits.set(key, (this.festivalVisits.get(key) ?? 0) + 1);
+      if (!this.festivalRoute.length) this.festivalPause = 800 + Math.random() * 1400;
+    }
+  }
   private walkPath: readonly IsoCell[] = [];
   private walkProgress = 0;
   private walkDistance = 0;
@@ -324,6 +385,7 @@ export class IsometricFarmScene extends Phaser.Scene {
   shadowPreset: ShadowPreset = "local";
   private breweries: { id: string; animation: ReturnType<typeof createBrewingTest> }[] = [];
   private selectedBeer = false;
+  private spinningMeters: { id: string; image: Phaser.GameObjects.Image; progress: Phaser.GameObjects.Graphics }[] = [];
   private ovens: { id: string; animation: ReturnType<typeof createBakingAnimation> }[] = [];
   private renovations: { id: string; animation: ReturnType<typeof createBuildingRenovationAnimation> }[] = [];
   private selectedBread = false;
@@ -500,8 +562,11 @@ export class IsometricFarmScene extends Phaser.Scene {
     this.farmerCell = snapshot.farm.production.lastHarvestDelivery?.target ?? config.farmerSpawn;
   }
   preload() {
+    preloadSpinningFarmer(this);
+    this.load.image("source-spinning-workshop", spinningWorkshopUrl);
+    this.load.image("source-spinning-farmer", spinningFarmerUrl);
     preloadGazelles(this);
-    preloadSheepPreview(this);
+    preloadSheepTextures(this);
     preloadShearing(this);
     this.load.image("source-building-renovation", renovationSprite);
     RENOVATION_BUILDER_SOURCES.forEach((url, index) => this.load.image(`source-builder-${index}`, url));
@@ -550,6 +615,9 @@ export class IsometricFarmScene extends Phaser.Scene {
     for (const [key, url] of Object.entries({ ...scenery, ...crops, ...SESAME_SOURCES, ...fallback, ...DATE_HARVEST_PREVIEW_SOURCES, ...PALM_TENDING_SOURCES, ...FARMER_DATE_SOURCES, ...FARMER_SESAME_SOURCES })) this.load.image(`source-${key}`, url);
   }
   create() {
+    prepareSpinningFarmer(this);
+    this.textures.addCanvas("spinning-workshop", prepareBuildingTexture(this.textures.get("source-spinning-workshop").getSourceImage() as HTMLImageElement))?.setFilter(Phaser.Textures.FilterMode.LINEAR);
+    this.textures.addCanvas("spinning-farmer", prepareFarmerTexture(this.textures.get("source-spinning-farmer").getSourceImage() as HTMLImageElement))?.setFilter(Phaser.Textures.FilterMode.LINEAR);
     prepareSheepTextures(this);
     prepareShearing(this);
     const texturesStarted = performance.now();
@@ -773,7 +841,7 @@ export class IsometricFarmScene extends Phaser.Scene {
         : key in DATE_PALM_SOURCES ? DATE_PALM_BOUNDS : isCrop ? farmerPlantBounds(source.naturalWidth) : key in scenery ? { left: 0, top: 0, right: 511, bottom: 511 } : undefined;
       this.textures.addCanvas(key, key === "shrineBreadTable" || key === "shrineBeerTable" ? prepareFarmerTexture(source, undefined,
         { left: 0, top: 0, right: source.naturalWidth - 1, bottom: source.naturalHeight - 1 })
-        : key === "sheepPen" || key === "sheepPenRear" || key === "oilMill" || key === "breadOven" || key === "smallShrine" || key === "warehouse" ? prepareBuildingTexture(source)
+        : key === "butcherWorkshop" || key === "spinningWorkshop" || key === "sheepPen" || key === "sheepPenRear" || key === "oilMill" || key === "breadOven" || key === "smallShrine" || key === "warehouse" ? prepareBuildingTexture(source)
         : prepareFarmerTexture(source, isDatePalm ? DATE_PALM_SHARPEN_AMOUNT : isCrop ? 0.6 : 0.15, bounds,
           isDatePalm ? DATE_PALM_TEXTURE_SIZE : key in DATE_HARVEST_PREVIEW_SOURCES ? 256 : 128))?.setFilter(Phaser.Textures.FilterMode.LINEAR);
     }
@@ -886,7 +954,7 @@ export class IsometricFarmScene extends Phaser.Scene {
     };
     window.addEventListener("keydown", fishingKey);
     this.events.once("shutdown", () => window.removeEventListener("keydown", fishingKey));
-    this.events.once("shutdown", () => { this.setSheepPreview(false); this.gazelleWildlife?.destroy(); this.gazelleWildlife = undefined; this.stopProcession(); this.harvestGainEffect.reset(); this.ready = false; this.scale.off("resize", this.restoreZoomAfterResize, this); });
+    this.events.once("shutdown", () => { this.feedingAnimation?.destroy(); this.feedingAnimation = null; this.gazelleWildlife?.destroy(); this.gazelleWildlife = undefined; this.stopProcession(); this.harvestGainEffect.reset(); this.ready = false; this.scale.off("resize", this.restoreZoomAfterResize, this); });
   }
   private placementBuilding: PlaceableBuilding = "granary";
   private millPreviewParts: Phaser.GameObjects.Image[] = [];
@@ -913,7 +981,9 @@ export class IsometricFarmScene extends Phaser.Scene {
   }
   private moveMockPlacement(x: number, y: number) {
     const point = this.cameras.main.getWorldPoint(x, y);
-    this.mockPlacement = isoCell(point.x, point.y);
+    const cell = isoCell(point.x, point.y);
+    if (this.mockPlacement?.column === cell.column && this.mockPlacement?.row === cell.row) return;
+    this.mockPlacement = cell;
     this.drawMockPlacement();
   }
   private drawMockPlacement() {
@@ -934,7 +1004,12 @@ export class IsometricFarmScene extends Phaser.Scene {
     // bottom of the padded source frame or the front of a two-tile building.
     const p = shrine ? isoPoint(this.mockPlacement) : footprintFront(this.mockPlacement, size.columns, size.rows);
     const granary = this.placementBuilding === "granary";
-    const displaySize = granary ? 240 : this.placementBuilding === "warehouse" ? 200 : 150;
+    const displaySize = this.placementBuilding === "spinningWorkshop" ? 192 : granary ? 240 : this.placementBuilding === "warehouse" ? 200 : 150;
+    if (this.placementBuilding === "butcherWorkshop") {
+      this.mockBuilding = this.add.image(p.x, p.y - 16, "butcherWorkshop").setOrigin(.5, .95)
+        .setDisplaySize(224, 224 * 2 / 3).setDepth(10001).setTint(colour).setAlpha(.65);
+      return;
+    }
     if (this.placementBuilding === "sheepPen") {
       const centre = isoPoint({ column: this.mockPlacement.column + .5, row: this.mockPlacement.row + .5 });
       const appearance = sheepPenAppearance(this.mockPlacement, preview.loading);
@@ -954,7 +1029,7 @@ export class IsometricFarmScene extends Phaser.Scene {
     const texture = this.placementBuilding === "brewery"
       ? breweryVesselTexture(breweryOrientationTexture({ ...this.mockPlacement, loadingTile: preview.loading }, this.snapshot.farm.roads, Date.now()) === "brewery-right-top", breweryVesselCount(this.snapshot.inventory))
       : this.placementBuilding;
-    this.mockBuilding = this.add.image(p.x, p.y + (granary ? -12 : 0), texture).setOrigin(0.5, shrine ? 840 / 1024 : granary ? 1 : 120 / 128)
+    this.mockBuilding = this.add.image(p.x, p.y + (granary ? -12 : 0), texture).setOrigin(0.5, shrine ? 840 / 1024 : granary ? 1 : this.placementBuilding === "spinningWorkshop" ? .92 : 120 / 128)
       .setDisplaySize(displaySize, displaySize).setDepth(10001).setTint(colour).setAlpha(0.65);
   }
   previewBarleyHarvest(enabled: boolean) {
@@ -1019,10 +1094,10 @@ export class IsometricFarmScene extends Phaser.Scene {
     if (snapshot.farm.production.cooking?.interior?.farmApproach) {
       this.walkPath = []; this.walkProgress = 0; this.idlePosition = null; this.idleWalking = false;
     }
-    for (const [id, job] of Object.entries(this.snapshot.farm.production.baking)) {
-      if (!snapshot.farm.production.baking[id]) this.farmerCell = job.preparation?.path.at(-1) ?? this.farmerCell;
+    for (const [id, job] of Object.entries({...this.snapshot.farm.production.baking, ...this.snapshot.farm.production.spinning})) {
+      if (!snapshot.farm.production.baking[id] && !snapshot.farm.production.spinning?.[id]) this.farmerCell = job.preparation?.path.at(-1) ?? this.farmerCell;
     }
-    if (Object.keys(snapshot.farm.production.baking).length) { this.walkPath = []; this.walkProgress = 0; }
+    if (Object.keys({...snapshot.farm.production.baking,...snapshot.farm.production.spinning}).length) { this.walkPath = []; this.walkProgress = 0; }
     if (!isometricIdleEligible(snapshot, Date.now())) this.stopSweeping();
     if (!isometricIdleEligible(snapshot, Date.now())) this.farmerIdle?.cancel();
     if (snapshot.farm.production.cropWork && !snapshot.farm.production.cropWork.settled) {
@@ -1269,16 +1344,32 @@ export class IsometricFarmScene extends Phaser.Scene {
       this.renderStorageChips(); this.updateMerchantCaravan();
     }
   }
+  private dogDepth(): number {
+    const buildings = this.buildingImages.flatMap(image => {
+      if (!image.visible) return [];
+      const tile = image.getData("tile") as IsoCell | undefined;
+      if (!tile) return [];
+      const building = this.snapshot.buildings.find(b => sameCell(b, tile));
+      const footprint = building ? FARM_BUILDING_DEFINITIONS[building.type].footprint : { columns: 2, rows: 2 };
+      return [{ ...tile, ...footprint, depth: image.depth }];
+    });
+    return dogDepth(this.dogState!.position, buildings);
+  }
+
   private draw() {
     if (this.graphicsLost) return;
     this.selectionRedrawPending = false;
     const renderStarted = performance.now();
     this.renovations.forEach(r => r.animation.destroy()); this.renovations = [];
     this.breweries.forEach(b => b.animation.destroy()); this.breweries = [];
+    this.spinningMeters.forEach(m => m.progress.destroy()); this.spinningMeters = [];
     this.ovens.forEach(o => o.animation.destroy()); this.ovens = [];
     this.daylightShadows?.destroy();
     this.penAnimals.forEach(herd => herd.destroy()); this.penAnimals.clear();
     this.lambFollowers?.destroy(); this.lambFollowers = undefined;
+    this.festivalActor = null;
+    this.feedingAnimation?.destroy(); this.feedingAnimation = null;
+    this.mockBuilding = undefined; this.mockFootprint = undefined;
     this.children.removeAll(true);
     this.sleepLetters = [];
     this.roadGhost = undefined; this.roadGhostFootprint = undefined; this.roadGhostKey = "";
@@ -1439,13 +1530,17 @@ export class IsometricFarmScene extends Phaser.Scene {
       const shrine = building.type === "smallShrine";
       const p = shrine ? isoPoint(building) : footprintFront(building, size.columns, size.rows);
       const granary = building.type === "granary";
-      const displaySize = granary ? 240 : building.type === "warehouse" ? 200 : 150;
+      const displaySize = building.type === "spinningWorkshop" ? 192 : granary ? 240 : building.type === "warehouse" ? 200 : 150;
       // Inset the granary's rounded decorative base inside its diamond footprint.
       // Retain uniform scale and allow the towers to rise naturally above it.
-      if (building.type === "sheepPen") {
+      if (building.type === "butcherWorkshop") {
+        this.buildingImages.push(this.add.image(p.x, p.y - 16, "butcherWorkshop").setOrigin(.5, .95)
+          .setDisplaySize(224, 224 * 2 / 3).setDepth(p.y - 24)
+          .setAlpha(Date.parse(building.completesAt) > now ? .5 : 1).setData("tile", building).setInteractive({ pixelPerfect: true }));
+      } else if (building.type === "sheepPen") {
         const centre = isoPoint({ column: building.column + .5, row: building.row + .5 });
         const appearance = sheepPenAppearance(building, building.loadingTile);
-        this.add.image(centre.x, centre.y - 1, "sheep-preview-grass").setDisplaySize(174, 174).setDepth(-805);
+        this.add.image(centre.x, centre.y - 1, SHEEP_PEN_GRASS_TEXTURE).setDisplaySize(174, 174).setDepth(-805);
         this.buildingImages.push(this.add.image(centre.x, centre.y, appearance.texture).setFlipX(appearance.flipX)
           .setOrigin(.5, .565).setDisplaySize(196, 196).setDepth(p.y - 24)
           .setAlpha(Date.parse(building.completesAt) > now ? .5 : 1)
@@ -1472,9 +1567,8 @@ export class IsometricFarmScene extends Phaser.Scene {
             .setDisplaySize(74, 74).setDepth(p.y + 5).setData("tile", outputTile).setData("millBags", true).setInteractive({ pixelPerfect: true });
           this.millOutputSprites.push(sprite);
           this.daylightShadows.add(() => ({ x: sprite.x, y: sprite.y + 12, visible: sprite.visible }), 32, 24);
-          if (this.selectedMillBags && this.selected && sameCell(outputTile, this.selected)) this.outlineItem(sprite);
         }
-      } else this.buildingImages.push(this.add.image(p.x, p.y + (granary ? -12 : 0), building.type === "brewery" ? breweryVesselTexture(breweryOrientationTexture(building, snapshot.farm.roads, now) === "brewery-right-top", breweryVesselCount(snapshot.inventory)) : building.type).setOrigin(0.5, shrine ? 840 / 1024 : granary ? 1 : 120 / 128)
+      } else this.buildingImages.push(this.add.image(p.x, p.y + (granary ? -12 : 0), building.type === "brewery" ? breweryVesselTexture(breweryOrientationTexture(building, snapshot.farm.roads, now) === "brewery-right-top", breweryVesselCount(snapshot.inventory)) : building.type).setOrigin(0.5, shrine ? 840 / 1024 : granary ? 1 : building.type === "spinningWorkshop" ? .92 : 120 / 128)
         .setDisplaySize(displaySize, displaySize).setDepth(p.y - 24)
         .setAlpha(Date.parse(building.completesAt) > now ? 0.5 : 1).setData("tile", { column: building.column, row: building.row }).setInteractive({ pixelPerfect: true }));
       if (building.type !== "mill" && building.type !== "oilMill") this.daylightShadows.addBuilding(this.buildingImages[this.buildingImages.length - 1]!);
@@ -1502,7 +1596,6 @@ export class IsometricFarmScene extends Phaser.Scene {
             const jar = this.add.image(output.x + offset.x, output.y + offset.y, building.type === "oilMill" ? "oil" : "beer").setOrigin(GROUND_ITEM_ORIGIN.x, GROUND_ITEM_ORIGIN.y)
               .setDisplaySize(52, 52).setDepth(p.y + 5 + index * 0.01).setData("tile", placement.tile).setData("beerJars", true).setInteractive({ pixelPerfect: true });
             this.millOutputSprites.push(jar);
-            if (this.selectedBeer && this.selected && sameCell(this.selected, placement.tile)) this.outlineItem(jar);
           });
         }
       }
@@ -1519,7 +1612,17 @@ export class IsometricFarmScene extends Phaser.Scene {
             .setDisplaySize(64, 64).setDepth(p.y + 5).setData("tile", placement.tile)
             .setData("breadBasket", true).setInteractive({ pixelPerfect: true });
           this.millOutputSprites.push(basket);
-          if (this.selectedBread && this.selected && sameCell(this.selected, placement.tile)) this.outlineItem(basket);
+        }
+      }
+      if (building.type === "spinningWorkshop" && Date.parse(building.completesAt) <= now) {
+        this.spinningMeters.push({ id: building.id, image: this.buildingImages[this.buildingImages.length-1]!, progress: this.add.graphics().setDepth(p.y+10) });
+        const placement = roadsideOutputPlacement(building, snapshot.farm.roads, now);
+        const output = isometricOutputPosition(placement.tile);
+        const quantity = (snapshot.farm.production.pending[building.id]?.quantity ?? 0) + porterAwaitingPickup(snapshot.farm.production.porter, building.id, now);
+        this.drawStorageChip(`yarn-output:${building.id}`, output.x, output.y - 35, quantity, "yarn");
+        if (quantity > 0) {
+          const pile = this.add.image(output.x, output.y, "yarn").setOrigin(GROUND_ITEM_ORIGIN.x, GROUND_ITEM_ORIGIN.y).setDisplaySize(48,48).setDepth(p.y+5).setData("tile", placement.tile).setData("breadBasket", true).setData("spinningWorkshop", building.id).setInteractive({ pixelPerfect: true });
+          this.millOutputSprites.push(pile);
         }
       }
       if (granary && Date.parse(building.completesAt) <= now) {
@@ -1545,6 +1648,15 @@ export class IsometricFarmScene extends Phaser.Scene {
         this.fadedBuildingObjects.push(...this.children.list.slice(visualStart).filter(object =>
           !object.getData("millBags") && !object.getData("breadBasket") && !object.getData("beerJars")));
         this.addTransparentFootprint({ column: building.column, row: building.row }, size.columns, size.rows, p.y - 24);
+      }
+    }
+    // Every production output uses the same selection silhouette, including
+    // new goods registered in millOutputSprites (the shared output collection).
+    const selectedOutput = this.selectedMillBags || this.selectedBread || this.selectedBeer;
+    if (selectedOutput && this.selected) {
+      for (const sprite of this.millOutputSprites) {
+        const tile = sprite.getData("tile") as { column: number; row: number } | undefined;
+        if (tile && sameCell(tile, this.selected)) this.outlineItem(sprite);
       }
     }
     // Account for the source's transparent bottom margin.
@@ -1597,7 +1709,7 @@ export class IsometricFarmScene extends Phaser.Scene {
     const dogPoint = isoPoint(this.dogState.position);
     this.dog = this.add.image(dogPoint.x, dogPoint.y, dogTexture(this.dogState))
       .setOrigin(0.5, 108 / 128).setDisplaySize(56, 56)
-      .setDepth(dogPoint.y + 2).setFlipX(this.dogState.flip);
+      .setDepth(this.dogDepth()).setFlipX(this.dogState.flip);
     // Retain the existing pose-specific feet anchor, but use the shared shadow renderer.
     this.actorShadow = this.add.ellipse(0, 0, 23, 8, 0x624728, 0).setAlpha(0);
     this.daylightShadows.add(() => this.actorShadow, 23, 48);
@@ -1727,6 +1839,7 @@ export class IsometricFarmScene extends Phaser.Scene {
   }
 
   private renderFarmer() {
+    this.feedingAnimation?.clear();
     this.walkingForAudio = false;
     this.renderMills();
     this.actor.setVisible(true).setAlpha(1); this.actorShadow.setVisible(true).setAlpha(1);
@@ -1754,6 +1867,13 @@ export class IsometricFarmScene extends Phaser.Scene {
       this.farmerCell = pose.position; this.walkingForAudio = pose.walking;
       this.actor.setOrigin(.5, 120 / 128).setPosition(point.x, point.y).setDepth(point.y + 1).setFlipX(facing)
         .setTexture(farmerTravelTexture(pose.progress * 32, carrying ? 1 : 0, pose.walking)).setDisplaySize(64, 64);
+      const workingElapsed = feedingWorkElapsed(feeding, now);
+      const pen = this.snapshot.buildings.find(b => b.id === feeding.penId);
+      if (workingElapsed !== null && pen) {
+        const centre = isoPoint({ column: pen.column + .5, row: pen.row + .5 });
+        this.feedingAnimation ??= createSheepFeedingAnimation(this);
+        this.feedingAnimation.render(this.actor, point, centre.x < point.x ? -1 : 1, workingElapsed, this.reducedMotion?.matches ?? false);
+      }
       this.actorShadow.setPosition(point.x, point.y).setDepth(point.y);
       this.heldMaterial.setVisible(false); this.cargo.setVisible(false); this.cargoBackground.setVisible(false);
       return;
@@ -1860,6 +1980,7 @@ export class IsometricFarmScene extends Phaser.Scene {
       this.actor.setOrigin(0.5, 120 / 128).setPosition(point.x, point.y + pose.dip).setDepth(point.y + 1)
         .setTexture(leg.jars || carryingLiquidJars(this.snapshot.farm.carriedItem, leg.carrying ? this.snapshot.farm.production.delivery : null)
           ? farmerJarCarryTexture(pose.distance, pose.walking)
+          : leg.carrying && this.snapshot.farm.production.delivery?.itemKey === "yarn" ? woolCarryingTexture(pose.distance*5,pose.walking,!!this.reducedMotion?.matches)
           : leg.carrying && (leg.bread || this.snapshot.farm.production.delivery?.itemKey === "bread") ? farmerBreadCarryTexture(pose.distance, pose.walking)
           : leg.carrying && !this.snapshot.farm.production.delivery ? farmerFlourCarryTexture(pose.distance, pose.walking) : farmerTravelTexture(pose.distance, 0, pose.walking))
         .setDisplaySize(64, 64 - pose.dip).setFlipX(pose.facingLeft);
@@ -1873,17 +1994,31 @@ export class IsometricFarmScene extends Phaser.Scene {
       return;
     }
     const brewing = activeBrewingPreparation(this.snapshot, Date.now());
+    const spinningEntry = Object.entries(this.snapshot.farm.production.spinning ?? {})[0];
+    const spinning = spinningEntry?.[1];
     const baking = Object.values(this.snapshot.farm.production.baking)[0];
-    const bakingTrip = bakingJourneyPose(baking ?? (brewing ? { ...brewing, output: 2, startedAt: brewing.arrivedAt } : undefined), Date.now());
+    const bakingTrip = bakingJourneyPose(spinning ?? baking ?? (brewing ? { ...brewing, output: 2, startedAt: brewing.arrivedAt } : undefined), Date.now());
     if (bakingTrip) {
       this.walkingForAudio = bakingTrip.walking;
       this.farmerCell = bakingTrip.position;
       const p = isoPoint(bakingTrip.position);
       this.actor.setOrigin(0.5, 120 / 128).setPosition(p.x, p.y).setDepth(p.y + 1).setFlipX(bakingTrip.facingLeft)
-        .setTexture(bakingTrip.carrying ? farmerFlourCarryTexture(bakingTrip.distance, true) : farmerTravelTexture(bakingTrip.distance, 0, true)).setDisplaySize(64, 64);
+        .setTexture(bakingTrip.carrying ? spinning ? woolCarryingTexture(bakingTrip.distance * 5, bakingTrip.walking, !!this.reducedMotion?.matches) : farmerFlourCarryTexture(bakingTrip.distance, true) : farmerTravelTexture(bakingTrip.distance, 0, true)).setDisplaySize(64, 64);
       this.actorShadow.setPosition(p.x, p.y).setDepth(p.y);
       this.heldMaterial.setVisible(false); this.cargo.setVisible(false); this.cargoBackground.setVisible(false);
       return;
+    }
+    if (spinning && spinningEntry) {
+      const workshop = this.snapshot.buildings.find(b => b.id === spinningEntry[0]);
+      this.farmerCell = spinning.preparation.path.at(-1) ?? this.farmerCell;
+      if (workshop) {
+        const p = spinningWorkPosition(workshop, this.snapshot.buildings);
+        this.actor.setOrigin(.5,120/128).setPosition(p.x,p.y).setDepth(p.depth).setFlipX(p.flipX).setVisible(true)
+          .setTexture(spinningFarmerFrame(Math.max(0,Date.now()-Date.parse(spinning.startedAt)),!!this.reducedMotion?.matches)).setDisplaySize(64,64);
+        this.actorShadow.setPosition(p.x,p.y).setDepth(p.depth-1);
+        this.heldMaterial.setVisible(false); this.cargo.setVisible(false); this.cargoBackground.setVisible(false);
+        return;
+      }
     }
     if (baking) {
       this.farmerCell = baking.preparation?.path.at(-1) ?? this.farmerCell;
@@ -2093,6 +2228,7 @@ export class IsometricFarmScene extends Phaser.Scene {
     if (this.facingBuilding && !this.walkPath.length) this.facingLeft = buildingFacingLeft(this.farmerCell, this.facingBuilding, this.facingLeft);
     this.actor.setPosition(x, y).setDepth(walkingCharacterDepth(y))
       .setTexture(carryingLiquidJars(carry, this.snapshot.farm.production.delivery) ? farmerJarCarryTexture(this.walkDistance, this.walkPath.length > 0)
+        : this.snapshot.farm.production.delivery?.itemKey === "yarn" ? woolCarryingTexture(this.walkDistance*5,this.walkPath.length>0,!!this.reducedMotion?.matches)
         : this.snapshot.farm.production.delivery?.itemKey === "bread" ? farmerBreadCarryTexture(this.walkDistance, this.walkPath.length > 0)
         : carriedBags > 0 ? farmerFlourCarryTexture(this.walkDistance, this.walkPath.length > 0)
         : carry?.itemKey === "reed" && carry.quantity > 0 ? farmerReedCarryTexture(this.walkDistance, this.walkPath.length > 0)
@@ -2347,6 +2483,7 @@ export class IsometricFarmScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number) {
+    if (this.ready) this.updateFestivalMusician(delta);
     if (!this.ready || this.graphicsLost) return;
     const livestock = this.snapshot.farm.production.livestock;
     if (livestock) {
@@ -2357,7 +2494,6 @@ export class IsometricFarmScene extends Phaser.Scene {
         this.penAnimals.get(pen.id)!.update(livestock.animals.filter(a => a.penId === pen.id && a.arrivesAt <= Date.now()), delta, this.reducedMotion?.matches ?? false, livestock);
       }
     }
-    this.sheepPreview?.update(delta, this.reducedMotion?.matches ?? false);
     this.flushSelectionRedraw();
     this.syncSleep();
     this.harvestGainEffect.sample(this.snapshot, Date.now(), !document.hidden);
@@ -2451,7 +2587,7 @@ export class IsometricFarmScene extends Phaser.Scene {
       this.dogState = wandering.dog; this.dogWandering = wandering.state;
       this.dog.setVisible(escape?.visible ?? true);
       const point = isoPoint(this.dogState.position);
-      this.dog.setPosition(point.x, point.y).setDepth(point.y + 2).setTexture(dogTexture(this.dogState))
+      this.dog.setPosition(point.x, point.y).setDepth(this.dogDepth()).setTexture(dogTexture(this.dogState))
         .setDisplaySize(56, 56).setFlipX(this.dogState.flip);
     }
     // Local foreground exception: keep all farmer poses and the dog in front
@@ -2460,6 +2596,11 @@ export class IsometricFarmScene extends Phaser.Scene {
       if (!actor?.visible) continue;
       const bounds = actor.getBounds();
       for (const bags of this.millOutputSprites) {
+        // Waiting yarn covers the seated spinner's feet. Walking/carrying
+        // characters retain the existing foreground treatment.
+        const workshopId = bags.getData("spinningWorkshop") as string | undefined;
+        const spinningJob = workshopId ? this.snapshot.farm.production.spinning?.[workshopId] : undefined;
+        if (actor === this.actor && spinningJob && Date.now() >= Date.parse(spinningJob.startedAt)) continue;
         const bagBounds = bags.getBounds();
         if (bounds.left < bagBounds.right && bounds.right > bagBounds.left &&
           bounds.top < bagBounds.bottom && bounds.bottom > bagBounds.top) {
@@ -2473,6 +2614,11 @@ export class IsometricFarmScene extends Phaser.Scene {
       }
     }
     if (this.heldMaterial?.visible) this.heldMaterial.setDepth(this.actor.depth + 0.1);
+    for (const meter of this.spinningMeters) {
+      meter.progress.clear();
+      const state = bakingProgress(this.snapshot.farm.production.spinning?.[meter.id], Date.now());
+      if (state) drawBuildingProgress(meter.progress, meter.image, state.fraction);
+    }
     for (const oven of this.ovens) {
       const now = Date.now();
       oven.animation.render(this.snapshot.farm.production.baking[oven.id], now, !!this.reducedMotion?.matches);

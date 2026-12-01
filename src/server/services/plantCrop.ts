@@ -1,3 +1,4 @@
+import { festivalCropTiming } from "./festivalGrowth";
 import { assertFarmerAvailable, FarmerUnavailableError } from "./farmerAvailability";
 import { eq, sql } from "drizzle-orm";
 import { Clock, Data, Effect } from "effect";
@@ -223,7 +224,7 @@ export const plantCrop = (
               row: input.target.row,
               sowingStartedAt,
               plantedAt,
-              growthCompletesAt
+              ...await festivalCropTiming(transaction, farm.playerId, input.crop, plantedAt, growthCompletesAt)
             })
             .onConflictDoNothing()
             .returning({ id: farmCrops.id });

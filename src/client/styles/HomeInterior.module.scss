@@ -34,3 +34,8 @@
 }
 
 .visitTitle { flex-shrink: 0; align-self: center; margin: 6px 0; padding: 4px 16px; border-radius: 8px; background: #fff7e8; font-size: 20px; }
+
+.items .craftIngredients { display: flex; align-items: center; gap: 14px;
+  > span { display: inline-flex; align-items: center; gap: 4px; }
+  img { width: 28px; height: 28px; object-position: center; }
+}

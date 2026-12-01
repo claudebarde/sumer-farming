@@ -1,3 +1,4 @@
+import { visibleLoadingTimeout } from "../game/visibleLoadingTimeout";
 import { useEffect, useState } from "react";
 import type { GameLoadingState } from "../game/phaser/gameLoading";
 import styles from "../styles/IsometricTest.module.scss";
@@ -15,8 +16,7 @@ export default function GameLoadingScreen({
 }) {
   const [slow, setSlow] = useState(false);
   useEffect(() => {
-    const timer = window.setTimeout(() => setSlow(true), 20_000);
-    return () => window.clearTimeout(timer);
+    return visibleLoadingTimeout(() => setSlow(true));
   }, []);
   const failed = state === "error";
   const place = destination === "home" ? "home" : "farm";

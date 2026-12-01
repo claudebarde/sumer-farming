@@ -109,7 +109,7 @@ export const loadMarketItemStorage = (
   match(itemKey)
     .returnType<Promise<MarketItemStorage>>()
     .with("barley", () => loadBarleyStorage(transaction, farmId, now))
-    .with("brewingVessels", "bakingTools", "emptyBeerJar", "beer", "bread", "flour", "brewersGroats", "donkey", "dates", "sesame", "oil", async () => {
+    .with("butcherTools", "brewingVessels", "bakingTools", "emptyBeerJar", "beer", "bread", "flour", "brewersGroats", "donkey", "dates", "sesame", "oil", "wool", "yarn", async () => {
       const [entry] = await transaction.select().from(farmInventory).where(and(eq(farmInventory.farmId, farmId), eq(farmInventory.itemKey, itemKey))).for("update");
       const quantity = entry?.quantity ?? 0;
       const buildings = await transaction.select().from(farmBuildings).where(eq(farmBuildings.farmId, farmId));

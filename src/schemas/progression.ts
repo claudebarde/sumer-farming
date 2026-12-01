@@ -1,3 +1,4 @@
+import { MAX_PLAYABLE_LEVEL } from "../game-data/progression";
 import { ProductionSpecialtySchema } from "./productionSpecialty";
 import { z } from "zod";
 import { FarmBuildingTypeSchema } from "../game-data/buildings";
@@ -6,6 +7,8 @@ export const ProgressionStatsSchema = z.object({
   achievementTreasures: z.array(z.enum(["golden-drinking-cup", "patterned-reed-chest", "fine-household-pottery-set", "painted-large-jar"])).readonly().optional(),
   beerRequestsFulfilled: z.int().nonnegative().optional(),
   productionSpecialty: ProductionSpecialtySchema.optional(),
+  level12StartedAt: z.string().datetime().optional(),
+  level12Work: z.object({ wool: z.int().nonnegative(), yarn: z.int().nonnegative(), harvests: z.int().nonnegative() }).optional(),
   level11StartedAt: z.string().datetime().optional(),
   level11Work: z.object({ meals: z.int().nonnegative(), harvests: z.int().nonnegative() }).optional(),
   level10Work: z.object({ sesameHarvests: z.int().nonnegative(), oilProduced: z.int().nonnegative() }).optional(),
@@ -25,6 +28,6 @@ export const ProgressionStatsSchema = z.object({
 });
 export const ProgressionSchema = z.object({
   breadSold: z.int().nonnegative().default(0),
-  level: z.int().min(1).max(12), stats: ProgressionStatsSchema,
+  level: z.int().min(1).max(MAX_PLAYABLE_LEVEL), stats: ProgressionStatsSchema,
   barleySold: z.int().nonnegative(), beerSold: z.int().nonnegative(), requestsDelivered: z.int().nonnegative()
 });

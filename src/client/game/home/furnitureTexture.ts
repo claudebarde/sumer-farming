@@ -1,5 +1,5 @@
 import { furnitureDefinition, type FurnitureKey, type FurniturePlacement } from "../../../game-data/homeFurniture";
-import { furniturePosition, furnitureGroundAnchor } from "../../../game-core/home/furnitureSurfaces";
+import { furniturePosition, furnitureGroundAnchor, furnitureOrientation } from "../../../game-core/home/furnitureSurfaces";
 import { INTERIOR_WALLS, behindLeftInteriorWall, behindRightInteriorWall } from "../../../game-core/home/interiorWalls";
 import { prepareBuildingTexture } from "../phaser/buildingTexture";
 
@@ -39,7 +39,7 @@ export function placedFurnitureTexture(source: HTMLCanvasElement, item: Furnitur
   const canvas = document.createElement("canvas"); canvas.width = definition.width; canvas.height = definition.height;
   const ctx = canvas.getContext("2d")!;
   ctx.save();
-  if (item.orientation === "mirrored") { ctx.translate(canvas.width, 0); ctx.scale(-1, 1); }
+  if (furnitureOrientation(item, items) === "mirrored") { ctx.translate(canvas.width, 0); ctx.scale(-1, 1); }
   ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
   ctx.restore();
   ctx.globalCompositeOperation = "destination-out";

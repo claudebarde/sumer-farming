@@ -1,3 +1,5 @@
+import butcherImage from "../../assets/sprite_assets/pngs/v2/isometric-test/sheep/butcher-workshop/idle.png";
+import workshopImage from "../../assets/sprite_assets/pngs/v2/isometric-test/wool-workshop/wool-spinning-workshop-idle.png";
 import sheepPenImage from "../../assets/sprite_assets/pngs/v2/isometric-test/sheep/sheep-pen-empty-test.png";
 import sheepPenGrass from "../../assets/sprite_assets/pngs/v2/isometric-test/sheep/sheep-pen-grass.png";
 import type { FarmSnapshot } from "../../schemas/farm";
@@ -21,6 +23,8 @@ import { buildingAvailabilityBlocker, buildingBuildBlocker, type PlaceableBuildi
 export default function IsometricBuildingCatalogue({ snapshot, now, onBuild }: { readonly snapshot: FarmSnapshot; readonly now: number; readonly onBuild?: (type: PlaceableBuilding) => void }) {
   const level = snapshot.farm.progression?.level ?? 1;
   const catalogue = [
+    { type: "butcherWorkshop", name: "Butcher’s workshop", image: butcherImage, unlockLevel: 13, button: "Build butcher’s workshop", description: "One workshop per estate." },
+    { type: "spinningWorkshop", name: "Spinning workshop", image: workshopImage, unlockLevel: 12, button: "Build spinning workshop", description: "Spin 2 wool into 1 yarn in two minutes." },
     { type: "sheepPen", name: "Sheep pen", image: sheepPenImage, unlockLevel: 12, button: "Build sheep pen", description: "Space for up to three sheep. One pen per estate." },
     { type: "oilMill", name: "Oil mill", image: oilMillImage, unlockLevel: 10, button: "Build oil mill", description: "Press sesame into oil with the farmer or donkey." },
     { type: "granary", name: "Granary", image: granaryImage, unlockLevel: 2, button: "Build granary",

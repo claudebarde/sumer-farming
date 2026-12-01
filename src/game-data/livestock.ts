@@ -44,6 +44,18 @@ export const FeedFlockSchema = z.object({ penId: z.uuid(), expectedFarmVersion: 
 export const SHEAR_MS = 60_000;
 export const WOOL_PER_SHEEP = 2;
 export const WOOL_REGROW_MS = 24 * 60 * 60 * 1000;
+/** Presentation follows the saved job even after reload or a hidden tab. */
+export const shearingProgress = (job: NonNullable<Livestock["shearing"]>, now: number) => {
+  const completed = Math.min(job.animalIds.length, Math.max(0, Math.floor((now - job.shearsAt) / SHEAR_MS)));
+  const activeId = now >= job.shearsAt && now < job.shearedAt ? job.animalIds[completed] : undefined;
+  return { completed, activeId, wool: Math.min(job.quantity, completed * WOOL_PER_SHEEP) };
+};
+export const sheepIsShorn = (state: Livestock, animalId: string, now: number): boolean => {
+  const job = state.shearing;
+  if (!job || fleeceRemaining(state, now) <= 0) return false;
+  const index = job.animalIds.indexOf(animalId);
+  return index >= 0 && index < shearingProgress(job, now).completed;
+};
 export const ShearFlockSchema = FeedFlockSchema;
 export const fleeceRemaining = (state: Livestock, now: number): number => {
   if (!state.fleece) return 0;

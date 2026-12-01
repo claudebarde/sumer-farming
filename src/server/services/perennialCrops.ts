@@ -1,3 +1,4 @@
+import { festivalCropTiming } from "./festivalGrowth";
 import type { CropWork } from "../../game-data/cropWork";
 import { harvestFieldLimit } from "../../game-core/farm/harvestCapacity";
 import { fieldKey, orderPlantingFields } from "../../game-core/farm/batchPlanting";
@@ -55,7 +56,7 @@ export const tendPerennialCrop = (db: Database, input: Extract<GameCommand, { ty
         await tx.insert(shekelTransactions).values({ playerId: player.id, idempotencyKey: id, type: "crop_planting", delta: -definition.saplingCost, balanceAfter });
       }
       const [crop] = await tx.insert(farmCrops).values({ farmId: farm.id, cropKey: input.crop, ...input.target,
-        sowingStartedAt: new Date(plan.workStartsAt), plantedAt: new Date(plan.workEndsAt), growthCompletesAt: new Date(plan.workEndsAt + definition.growthDurationMs) }).returning();
+        sowingStartedAt: new Date(plan.workStartsAt), plantedAt: new Date(plan.workEndsAt), ...await festivalCropTiming(tx, farm.playerId, input.crop, new Date(plan.workEndsAt), new Date(plan.workEndsAt + definition.growthDurationMs)) }).returning();
       cropId = crop!.id;
     } else if (input.action === "tend") {
       const crop = snapshot.crops.find(c => c.column === input.target.column && c.row === input.target.row)!;

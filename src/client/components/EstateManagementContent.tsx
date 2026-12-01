@@ -1,3 +1,8 @@
+import AttentionBadge from "./AttentionBadge";
+import attentionStyles from "../styles/AttentionBadge.module.scss";
+import woolImage from "../../assets/sprite_assets/pngs/v2/isometric-test/sheep/wool-bundle.png";
+import yarnImage from "../../assets/sprite_assets/pngs/v2/isometric-test/wool-workshop/yarn-bundle.png";
+import EstateAttention from "./EstateAttention";
 import sesameImage from "../../assets/sprite_assets/pngs/v2/isometric-test/sesame/sesame-basket-isometric.png";
 import emptyJarImage from "../../assets/sprite_assets/pngs/v2/isometric-test/brewery/jar-empty-single.png";
 import brewingJarImage from "../../assets/sprite_assets/pngs/v2/isometric-test/brewery/brewery-left-bottom-jar.png";
@@ -57,10 +62,11 @@ export default function EstateManagementContent({ farmState, storageClock, manag
                   Build
                 </Tabs.Trigger>
                 <Tabs.Trigger
-                  className={styles["manage-tabs-trigger"]}
+                  className={`${styles["manage-tabs-trigger"]} ${attentionStyles.host}`}
                   value="resources"
                 >
                   Resources
+                  <AttentionBadge snapshot={snapshot} now={storageClock} />
                 </Tabs.Trigger>
                 <Tabs.Trigger
                   className={styles["manage-tabs-trigger"]}
@@ -87,6 +93,7 @@ export default function EstateManagementContent({ farmState, storageClock, manag
                 className={styles["manage-tabs-content"]}
                 value="resources"
               >
+                {snapshot && <EstateAttention snapshot={snapshot} now={storageClock} />}
                 <h2>Resources</h2>
                 {farmState.type === "ready" ? (
                   <div className={styles["resource-sections"]}>
@@ -99,11 +106,6 @@ export default function EstateManagementContent({ farmState, storageClock, manag
                           </dt>
                           <dd>{totalBarley}</dd>
                         </div>
-                      </dl>
-                    </section>
-
-                    <section>
-                      <dl className={styles["resource-list"]}>
                         <div>
                           <dt className={styles["resource-title"]}>
                             <img
@@ -120,6 +122,7 @@ export default function EstateManagementContent({ farmState, storageClock, manag
                       </dl>
                     </section>
 
+                    {farmLevel >= 12 && <section><h3>Wool and yarn</h3><dl className={styles["resource-list"]}>{([{key:"wool", label:"Wool", image:woolImage},{key:"yarn",label:"Yarn",image:yarnImage}] as const).map(item => <div key={item.key}><dt className={styles["resource-title"]}><img src={item.image} alt="" width={32} height={32} />{item.label}</dt><dd>{farmState.snapshot.inventory.find(i=>i.itemKey===item.key)?.quantity ?? 0}</dd></div>)}</dl></section>}
                     <section>
                       <h3>Processed grain</h3>
                       <dl className={styles["resource-list"]}>

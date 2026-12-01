@@ -92,7 +92,7 @@ planned level-10 feature is already implemented.
 | Level-10 badge | Implemented | Replaces the beginner badge. |
 | Ziggurat interest and cooperative construction | Implemented | Three interested level-10 neighbours open fundraising; four material-funded construction stages. Lower-level neighbours can observe. |
 | Construction contribution ranking and Patron rewards | Implemented | Points, tied-winner rewards, badge and placeable miniature; visual reward acceptance testing remains separate. |
-| Ziggurat festivals | Approved, planned | Completed ziggurat required; begin with a crop-growth festival. Funding, duration and exact benefits still need agreement. |
+| Ziggurat festivals | Implemented at level 12 | Completed ziggurat; individual offering of 6 bread, 6 beer and 4 date baskets during a shared 48-hour registration window every 14 days. Registered players receive 24 hours of 25% faster barley/sesame growth and an estate musician. See game-rules.md. |
 | Sesame crop | Implemented | Buy a basket for 3 shekels at level 10; plant one to harvest three. Growth takes 60 minutes (15 seedlings, 20 leafy, 25 flowering). Saved planting, harvesting and warehouse delivery continue offline. Warehouse capacity is 12 baskets, with no mandatory seed reserve. Sell stored sesame at the produce stand for 1 shekel per basket. Oil production is available in the oil mill. |
 | Oil mill: sesame → oil | Implemented; visual testing pending | Unlocks at level 10. Costs 2 reeds and 4 clay; 2-minute construction. Farmer: 3 sesame + 1 empty jar → 1 oil in 5 minutes. Donkey: triple batch in 15 minutes. Three-jar supply capacity; porter restocking. Warehouse stores 10 oil. Buy and sell oil at the produce stand for 8 shekels per jar from level 10. |
 
@@ -135,15 +135,16 @@ The level-11 indoor kitchen and production upgrades below are configured in code
 The playable cap is level 12. The approved objectives and offering above are enforced by the server and shown in the level popup.
 Level 11 uses the kitchen to give players an optional use for their sesame oil.
 Cedar resin and the scented-oil workshop are deferred to a later, undecided level.
-Sheep and their first processing chain remain approved for level 12; the care loop,
-recipes and buildings remain under development. Other level assignments remain proposals.
+Level 12 includes sheep care, shearing and spinning wool into yarn. Meat processing
+is reserved for level 13 (approved November 26); its detailed rules and the
+level-13 entry requirements are agreed below. Other level assignments remain proposals.
 Flax is retained as a later idea, without an approved unlock level.
 
 | Estate level | Suggested additions | Status | Economic purpose |
 | --- | --- | --- | --- |
 | 11 | Indoor kitchen using sesame oil; bread oven and brewery upgrades to building level 3 | Indoor kitchen: available from Furniture; no outdoor construction or road required. Four 30-second meals, automatic consumption and temporary benefits implemented; see game-rules.md. Upgrades: available. Scented-oil workshop deferred to a later level. | Give sesame oil an optional recurring use in farm meals before introducing livestock. |
-| 12 | Introduce sheep and processing: purchasing/caring for sheep, collecting wool and turning it into a saleable product | Level and sheep-processing direction: approved, planned. Sheep pen and a combined spinning/weaving workshop producing cloth: proposed implementation | Introduce livestock with an immediate processing outlet. Decide feed, care, yields, storage and buyers together. |
-| 13 | Potter's workshop producing empty jars from clay | Proposed | Let players manufacture packaging that they currently buy; retain buying as an alternative. |
+| 12 | Sheep care, shearing and spinning wool into yarn | Implemented: sheep pen, care cycle, wool storage, spinning workshop and wool/yarn trading | Let players learn livestock care and the wool-to-yarn chain before meat processing. |
+| 13 | Sheep meat processing | Level assignment approved; building, recipe, storage and economy undecided; level-entry requirements implemented | Extend the existing sheep system after players have learned care and wool production. |
 | 14 | Paid warehouse specialisation: +50% capacity for two different resources; reed workshop producing baskets or mats remains a separate proposal | Warehouse direction approved, not implemented; reed workshop proposed | Let players expand storage for their preferred production. Material and shekel costs remain to be balanced. |
 | 15 | Flax cultivation and linen recipes in the textile workshop | Proposed; flax retained as a later idea | Let crop growers and sheep keepers supply different textiles through a shared workshop. |
 | 16 | One additional food crop, such as onions or chickpeas, after historical and gameplay review | Proposed | Expand the existing produce market with a useful ingredient rather than several disconnected crops. |
@@ -319,10 +320,38 @@ The server validates the objectives and consumes the offering once. Completed
 action receipts after the saved level-11 entry recover existing progress; if
 that history is unavailable, tracking starts now. Purchases do not count as work.
 The level-12 icon is the adult sheep's head. The pen preview is removed;
-pen construction is available for 60 shekels and 6 clay, takes 3 minutes and is limited to one 2×2 road-connected pen per estate. Sheep purchases and care remain the next implementation work.
+pen construction is available for 60 shekels and 6 clay, takes 3 minutes and is limited to one 2×2 road-connected pen per estate. Sheep purchases and care are implemented.
 
-Level 12 now includes lamb purchases at the Supplies and equipment stand: 24 shekels each, up to three animals per pen, with a shared delivery trip. Shared feeding and individual growth are now playable: 2 barley per animal per 12-hour period, two fed periods to adulthood, 48-hour neglect grace. Shearing and wool collection are playable: one minute and two wool per ready adult, one warehouse delivery, 12-bundle capacity, and a shared 24-fed-hour regrowth cycle. Meat processing and wool trading/processing remain planned; live-animal sales are unavailable.
+Level 12 now includes lamb purchases at the Supplies and equipment stand: 24 shekels each, up to three animals per pen, with a shared delivery trip. Shared feeding and individual growth are now playable: 2 barley per animal per 12-hour period, two fed periods to adulthood, 48-hour neglect grace. Shearing and wool collection are playable: one minute and two wool per ready adult, one warehouse delivery, 12-bundle capacity, and a shared 24-fed-hour regrowth cycle. Wool trading and spinning are implemented. Meat processing is planned for level 13; live-animal sales are unavailable.
 
 ### Level 12 brewery supplies
 
 At farm level 12, all existing and newly built breweries automatically gain space for **4 empty jars instead of 2**, without a separate building upgrade or payment. Manual stocking and porter restocking use this capacity. Water capacity and the two-jar brewing recipe remain unchanged.
+
+### Level 12: spinning workshop implementation
+One level-1 spinning workshop per estate, 2×2 ordinary ground with road access on any side. Cost: 60 shekels, 6 clay, 2 reeds; construction: 3 minutes. Farmer spins 2 wool into 1 yarn in 2 minutes, earning 30 points. Six yarn may wait outside; warehouse yarn capacity is 10. Wool and yarn trade at Supplies and equipment and on the player market (NPC buy/sell: wool 6/3, yarn 12/8). Workshop upgrades remain planned.
+
+The previously proposed level-13 pottery workshop is deferred to an undecided later level. Level 13 focuses on meat processing to avoid introducing too many systems together.
+
+
+### Level 12 → 13: upgrade available
+
+- Complete one sheep pen and one spinning workshop.
+- Collect 6 wool through shearing during level 12.
+- Produce 3 yarn during level 12.
+- Harvest 20 barley or sesame fields during level 12.
+- Offering: 2 stored yarn and 4 stored bread, consumed when claiming level 13.
+
+Purchases do not count as production or shearing, but may supply the offering.
+Harvests and yarn use saved completion receipts since reaching level 12; if the
+entry date cannot be established, tracking begins when first checked. Wool counts
+once when a shearing delivery completes, including offline completion. Earlier
+wool deliveries without recorded totals are not reconstructed. Existing completed
+buildings count. Level 13 can now be claimed when all requirements are met;
+meat processing is planned for level 13 and is not playable yet.
+
+### Level 13: butcher’s workshop construction
+One level-1 workshop per estate, 2×2 ordinary ground with connected road access from any side. Cost: 40 shekels, 6 clay, 2 reeds; construction: 3 minutes. Construction and permanent butcher tools are playable; meat processing remains planned.
+
+### Level-13 butcher tools
+From farm level 13, Supplies and equipment sells one permanent set of butcher tools for **20 shekels**. The set contains a copper-alloy knife and a flint blade. Only one set can be owned; tools cannot be sold or listed on the player market. No wear, consumption or replacement costs apply. Ownership survives reloads and demolition of the butcher workshop. The approved two-tool icon also represents level 13 in the top container. Meat processing remains planned.

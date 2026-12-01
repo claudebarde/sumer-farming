@@ -1,3 +1,8 @@
+import { useRef, useState } from "react";
+import { sendCraftFurniture } from "../api/homeAppearance";
+import type { FarmSnapshot } from "../../schemas/farm";
+import MarketItemIcon from "./MarketItemIcon";
+import { CRAFTED_FURNITURE, isCraftedFurniture, type CraftedFurnitureKey } from "../../game-data/homeFurniture";
 import { type Attendance } from "../../game-data/attendance";
 import bar from "../styles/IsometricTest.module.scss";
 import { Tabs, Tooltip } from "radix-ui";
@@ -17,6 +22,9 @@ const categories = [
 ] as const;
 type Category = typeof categories[number]["key"];
 const itemCategories = {
+  "uruk-diamond-rug": "furnishings",
+  "eanna-zigzag-rug": "furnishings",
+  "wool-cushion": "furnishings",
   "potted-myrtle": "achievements",
   "golden-drinking-cup": "achievements",
   "patterned-reed-chest": "achievements",
@@ -33,13 +41,28 @@ const itemCategories = {
   "clay-bowl-2": "storage",
 } satisfies Record<FurnitureKey, Category>;
 
-export default function HomeFurnitureCatalogue({ level, furniture, earned = [], attendance, onSelect }: {
+export default function HomeFurnitureCatalogue({ level, furniture, earned = [], attendance, onSelect, snapshot, onCrafted, now }: {
+  readonly now: number;
+  readonly snapshot: FarmSnapshot;
+  readonly onCrafted: (snapshot: FarmSnapshot) => void;
   readonly level: number;
   readonly attendance?: Attendance;
   readonly earned?: readonly AchievementKey[];
   readonly furniture: readonly FurniturePlacement[];
   readonly onSelect: (key: FurnitureKey, placed: boolean) => void;
 }) {
+  const [crafting, setCrafting] = useState(false);
+  const craftPending = useRef(false);
+  const [craftError, setCraftError] = useState<string | null>(null);
+  const owned = snapshot.farm.homeAppearance.craftedFurniture ?? [];
+  const workshop = snapshot.buildings.some(b => b.type === "spinningWorkshop" && Date.parse(b.completesAt) <= now);
+  const craft = async (key: CraftedFurnitureKey) => {
+    if (craftPending.current) return;
+    craftPending.current = true; setCrafting(true); setCraftError(null);
+    try { onCrafted(await sendCraftFurniture(key)); }
+    catch (cause) { setCraftError(cause instanceof Error ? cause.message : "Could not craft the furnishing."); }
+    finally { craftPending.current = false; setCrafting(false); }
+  };
   const attendanceState = attendance ?? { streak: 0, unlocked: false };
   const myrtlePlaced = furniture.some(item => item.key === "potted-myrtle");
   return <Tabs.Root defaultValue="furnishings" className={`${drawer["manage-tabs"]} ${styles.furnitureTabs}`}>
@@ -49,7 +72,25 @@ export default function HomeFurnitureCatalogue({ level, furniture, earned = [], 
     </Tabs.List>
     {categories.map(category => <Tabs.Content key={category.key} value={category.key}
       className={`${drawer["manage-tabs-content"]} ${styles.furnitureBody}`}>
+      {category.key === "furnishings" && craftError && <p role="alert">{craftError}</p>}
       <div className={styles.items}>
+        {category.key === "furnishings" && HOME_FURNITURE.filter(item => isCraftedFurniture(item.key) && !owned.includes(item.key)).map(item => {
+          if (!isCraftedFurniture(item.key)) return null;
+          const key = item.key, cost = CRAFTED_FURNITURE[key];
+          const enough = Object.entries(cost).every(([resource, quantity]) => (snapshot.inventory.find(stock => stock.itemKey === resource)?.quantity ?? 0) >= quantity);
+          return <button key={key} disabled={!workshop || !enough || crafting} onClick={() => void craft(key)} aria-label={`Craft ${item.name}`}>
+            <img src={FURNITURE_ARTWORK[key]} alt="" draggable={false} />
+            <strong>{item.name}</strong>
+            <span className={styles.craftIngredients}>
+              <span><MarketItemIcon itemKey="yarn" />{cost.yarn}</span>
+              {cost.wool > 0 && <span><MarketItemIcon itemKey="wool" />{cost.wool}</span>}
+            </span>
+            <span className={styles.itemDetails}><span className={styles.placementStatus}>
+              {!workshop ? "Build spinning workshop" : crafting ? "Crafting…" : !enough ? "Need materials" : "Craft"}
+            </span></span>
+          </button>;
+        })}
+
         {category.key === "achievements" && <Tooltip.Provider delayDuration={300}><Tooltip.Root>
           <Tooltip.Trigger asChild><span tabIndex={0} style={{ display: "flex" }} aria-label="Attendance reward rules">
             <button disabled={!attendanceState.unlocked} className={styles.lockedFurniture}
@@ -90,7 +131,7 @@ export default function HomeFurnitureCatalogue({ level, furniture, earned = [], 
               {!unlocked ? "Locked" : placed ? "Placed" : "Available"}
             </span></span>
           </button>; })}
-        {HOME_FURNITURE.filter(item => itemCategories[item.key] === category.key && category.key !== "achievements" && !(item.key === "plain-jar" && earned.includes("painted-large-jar")) && (item.key !== "indoor-kitchen" || level >= 11)).map(item => {
+        {HOME_FURNITURE.filter(item => itemCategories[item.key] === category.key && (!isCraftedFurniture(item.key) || owned.includes(item.key)) && category.key !== "achievements" && !(item.key === "plain-jar" && earned.includes("painted-large-jar")) && (item.key !== "indoor-kitchen" || level >= 11)).map(item => {
           const placed = furniture.some(placement => placement.key === item.key);
           const number = item.key.startsWith("woven-basket") || item.key.startsWith("clay-bowl") ? (item.key.endsWith("-2") ? " 2" : " 1") : "";
           return <button key={item.key} data-placed={placed ? "true" : undefined}

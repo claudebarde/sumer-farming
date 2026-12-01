@@ -1,3 +1,6 @@
+import butcherTools from '../../../assets/sprite_assets/pngs/v2/isometric-test/sheep/butcher-workshop/butcher-tools-flint.png';
+import wool from '../../../assets/sprite_assets/pngs/v2/isometric-test/sheep/wool-bundle.png';
+import yarn from '../../../assets/sprite_assets/pngs/v2/isometric-test/wool-workshop/yarn-bundle.png';
 import { FARM_SPRITES } from '../../../assets/farmSprites';
 import { MEAL_ICONS } from '../../components/mealIcons';
 import sesame from '../../../assets/sprite_assets/pngs/v2/isometric-test/sesame/sesame-basket-isometric.png';
@@ -18,12 +21,12 @@ const icons: Readonly<Record<string, string>> = {
   'date and sesame porridge': MEAL_ICONS.porridge,
   'empty jars': emptyJars, 'empty jar': emptyJars,
   'brewing jars': brewingJars, 'brewing jar': brewingJars,
-  'baking tools': tools,
+  'baking tools': tools, 'butcher tools': butcherTools,
   "brewer's groats": groats, groats,
   'mill donkey': FARM_SPRITES.donkey, donkey: FARM_SPRITES.donkey,
   barley: FARM_SPRITES.harvestedBarley, bread: FARM_SPRITES.breadBasket,
   beer: FARM_SPRITES.beerJars, reeds: FARM_SPRITES.reedBundle,
-  clay: FARM_SPRITES.brickPile, sesame, oil, dates, flour, shekels,
+  wool, yarn, clay: FARM_SPRITES.brickPile, sesame, oil, dates, flour, shekels,
 };
 // Longest names first so a meal is represented by its own icon, not its ingredients.
 const terms = Object.keys(icons).sort((a, b) => b.length - a.length);

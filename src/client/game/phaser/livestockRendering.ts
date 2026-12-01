@@ -1,8 +1,8 @@
 import type Phaser from "phaser";
 import type { FarmSnapshot } from "../../../schemas/farm";
-import { sheepStage, livestockPathPose, fleeceRemaining, SHEAR_MS, type Livestock, type Sheep, type LambDelivery } from "../../../game-data/livestock";
+import { sheepStage, livestockPathPose, sheepIsShorn, shearingProgress, type Livestock, type Sheep, type LambDelivery } from "../../../game-data/livestock";
 import { isoPoint, footprintFront } from "./isometricProjection";
-import { sheepFrame, prepareSheepTextures } from "./sheepAnimationPreview";
+import { sheepFrame, prepareSheepTextures } from "./sheepTextures";
 import { initialPreviewSheep, advancePreviewSheep } from "./sheepPreviewMotion";
 import { gazelleGrazePose } from "./gazelleMotion";
 import { sheepPenAppearance } from "./sheepPen";
@@ -53,20 +53,23 @@ export const createPenAnimals = (scene: Phaser.Scene, pen: FarmSnapshot["buildin
       images.forEach((image, i) => {
         const now = Date.now(), job = state?.shearing;
         const working = job && now >= job.shearsAt && now < job.shearedAt;
-        const activeId = working ? job.animalIds[Math.floor((now - job.shearsAt) / SHEAR_MS)] : undefined;
+        const progress = job ? shearingProgress(job, now) : undefined;
+        const activeId = progress?.activeId;
         image.setVisible(i < animals.length && animals[i]?.id !== activeId);
         const kind = animals[i] && sheepStage(animals[i]!, Date.now()) !== "Lamb" ? "adult" : "lamb";
         const animal = herd[i]!, action = animal.action;
         const pose = action.type === "graze" ? gazelleGrazePose(action.elapsed, action.duration) : { kind: "lower", index: 0 };
-        image.setPosition(animal.position.x, animal.position.y).setDepth(animal.position.y).setFlipX(animal.flip)
-          .setTexture(sheepFrame(kind, !reduced && action.type === "walk" ? "walk" : pose.kind, !reduced && action.type === "walk" ? Math.floor(action.elapsed / 180) % 8 : reduced ? 0 : pose.index)).setOrigin(.5, kind === "adult" ? .89 : .86).setDisplaySize(kind === "adult" ? 36 : 30, kind === "adult" ? 36 : 30);
         const shearIndex = job?.animalIds.indexOf(animals[i]?.id ?? "") ?? -1;
-        const shorn = kind === "adult" && state && fleeceRemaining(state, now) > 0 && job && (shearIndex < 0 || now >= job.shearsAt + (shearIndex + 1) * SHEAR_MS);
-        if (shorn) {
-          const resting = initialPreviewSheep()[i]!;
-          image.setTexture("sheep-shorn").setPosition(resting.position.x, resting.position.y).setDepth(resting.position.y).setFlipX(resting.flip);
-        }
-        if (working && shearIndex >= 0 && animals[i]?.id !== activeId && shearIndex > Math.floor((now - job.shearsAt) / SHEAR_MS)) {
+        const shorn = kind === "adult" && state && sheepIsShorn(state, animals[i]?.id ?? "", now);
+        const appearanceKind = shorn ? "shorn" : kind;
+        // Changing fleece never resets the animal's position or movement phase.
+        const phase = reduced ? "lower" : action.type === "walk" ? "walk" : pose.kind;
+        const frame = reduced ? 0 : action.type === "walk" ? Math.floor(action.elapsed / 180) % 8 : pose.index;
+        image.setPosition(animal.position.x, animal.position.y).setDepth(animal.position.y).setFlipX(animal.flip)
+          .setTexture(sheepFrame(appearanceKind, phase, frame))
+          .setOrigin(.5, kind === "adult" ? .89 : .86)
+          .setDisplaySize(kind === "adult" ? 36 : 30, kind === "adult" ? 36 : 30);
+        if (working && shearIndex >= 0 && animals[i]?.id !== activeId && shearIndex > progress!.completed) {
           const gate = isoPoint(pen.loadingTile ?? pen);
           image.setPosition((gate.x - point.x) * .35 + (i - 1) * 17, (gate.y - point.y) * .35).setDepth((gate.y - point.y) * .35).setTexture(sheepFrame(kind, "lower", 0));
         }

@@ -1,0 +1,17 @@
+.section { margin-bottom: 24px; }
+.table {
+  width: 100%; border-collapse: collapse; background: #f3e4c9;
+  th, td { padding: 10px 8px; border-bottom: 1px solid #dfc18a; text-align: left; }
+  th { font-weight: inherit; }
+  td { font-variant-numeric: tabular-nums; }
+  td:last-child { width: 38%; }
+}
+.activity { display: flex; align-items: center; gap: 8px; }
+.activity img { width: 36px; height: 36px; object-fit: contain; }
+.countdown { display: block; margin-bottom: 6px; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 480px) {
+  .table th, .table td { padding: 8px 4px; font-size: .85rem; }
+  .activity { gap: 4px; }
+  .activity img { width: 28px; height: 28px; }
+}

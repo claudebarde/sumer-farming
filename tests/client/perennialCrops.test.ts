@@ -97,7 +97,8 @@ describe("date palm presentation and rules", () => {
     const panel = renderToStaticMarkup(createElement(FarmerPanel, { snapshot: s, now: planted }));
     expect(panel).toContain('aria-label="Dates treat"');
     expect(panel).toContain("baskets-dates.webp");
-    expect(panel).toContain("No dates available");
+    expect(panel).toContain("Not available");
+    expect(panel).not.toContain("No dates available");
     expect(panel).not.toContain("Stored baskets of dates:");
   });
   it("changes sapling to fruiting palm at 24 hours and uses the bare palm between harvests", () => {

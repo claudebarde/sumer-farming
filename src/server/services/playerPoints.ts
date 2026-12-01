@@ -51,6 +51,9 @@ export const reconcilePlayerPoints = async (tx: DatabaseTransaction, farm: typeo
   for (const job of millingJobs(farm)) {
     award({ action: job.worker === "donkey" ? "millDonkey" : "millFarmer", source: `mill:${job.buildingId}:${job.startedAt}`, completedAt: new Date(job.completesAt) });
   }
+  for (const [id, job] of Object.entries(farm.production.spinning ?? {})) {
+    if (Date.parse(job.completesAt) <= now.getTime()) award({ action: "spinYarn", source: `spin:${id}:${job.startedAt}`, completedAt: new Date(job.completesAt) });
+  }
   for (const [id, job] of Object.entries(farm.production.baking)) {
     award({ action: "bakeBread", source: `bake:${id}:${job.startedAt}`, completedAt: new Date(job.completesAt) });
   }

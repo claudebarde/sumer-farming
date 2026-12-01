@@ -13,6 +13,7 @@ export const productionGains = (before: FarmSnapshot, after: FarmSnapshot, now: 
       next.buildingId === job.buildingId && next.startedAt === job.startedAt)).map(job => ({
       id: job.buildingId, at: Date.parse(job.completesAt), points: ACTION_POINTS[job.worker === "donkey" ? "millDonkey" : "millFarmer"]
     })),
+    ...Object.entries(before.farm.production.spinning ?? {}).filter(([id, job]) => after.farm.production.spinning?.[id]?.startedAt !== job.startedAt).map(([id, job]) => ({ id, at: Date.parse(job.completesAt), points: ACTION_POINTS.spinYarn })),
     ...Object.entries(before.farm.production.baking).filter(([id, job]) =>
       after.farm.production.baking[id]?.startedAt !== job.startedAt).map(([id, job]) => ({
       id, at: Date.parse(job.completesAt), points: ACTION_POINTS.bakeBread

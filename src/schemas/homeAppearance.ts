@@ -8,6 +8,7 @@ export const HomeAppearanceSchema = z.object({
   furniture: z.preprocess(value => Array.isArray(value)
     ? value.filter(item => !(item && typeof item === "object" && item.key === "painted-jar"))
     : value, FurnitureLayoutSchema.optional()),
+  craftedFurniture: z.array(z.enum(["wool-cushion", "uruk-diamond-rug", "eanna-zigzag-rug"])).max(3).optional(),
   furnitureRevision: z.number().int().nonnegative().optional(),
   style: z.enum(["farm-level-9", "farm-style-pale", "farm-style-reeds", "farm-style-clay"]),
   wallTablet: z.enum(["none", "home-tablet-barley", "home-tablet-sky", "home-tablet-beer", "home-tablet-cook"]).optional(),

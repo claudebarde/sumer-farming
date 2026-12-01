@@ -18,6 +18,7 @@ export const productionIngredientsAwaitingPickup = (farm: State, storageId: stri
     }
   };
   for (const job of millingJobs(farm)) add(job.preparation, job.startedAt, job.recipe === 'oil' ? 'sesame' : 'barley');
+  for (const job of Object.values(farm.production?.spinning ?? {})) add(job.preparation, job.startedAt, "wool");
   for (const job of Object.values(farm.production?.baking ?? {})) add(job.preparation, job.startedAt, 'flour');
   for (const job of Object.values(farm.production?.brewing ?? {})) add(job.preparation, job.arrivedAt, 'brewersGroats');
   const cooking = farm.production?.cooking;

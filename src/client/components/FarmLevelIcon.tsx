@@ -1,3 +1,4 @@
+import butcherTools from "../../assets/sprite_assets/pngs/v2/isometric-test/sheep/butcher-workshop/butcher-tools-flint.png";
 import { FARM_SPRITES } from "../../assets/farmSprites";
 import granary from "../../assets/sprite_assets/pngs/v2/isometric-test/granary-isometric-test.webp";
 import market from "../../assets/sprite_assets/pngs/v2/isometric-test/market-barley-isometric.webp";
@@ -27,6 +28,6 @@ const icons = [
 export default function FarmLevelIcon({ level }: { readonly level: number }) {
   const icon = icons[level - 1] ?? icons[0];
   return <span className={`${styles.levelEmblem} ${styles.levelIcon}`} aria-hidden="true">
-    {level === 12 ? <svg viewBox="0 20 460 430" width="85%" height="85%" aria-hidden="true"><image href={sheep} width="1254" height="1254" /></svg> : <img src={icon.src} alt="" draggable={false} />}
+    {level >= 13 ? <img src={butcherTools} alt="" draggable={false} /> : level === 12 ? <svg viewBox="0 20 460 430" width="85%" height="85%" aria-hidden="true"><image href={sheep} width="1254" height="1254" /></svg> : <img src={icon.src} alt="" draggable={false} />}
   </span>;
 }

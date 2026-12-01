@@ -350,7 +350,7 @@ export default memo(function MarketDialog() {
                       </dt>
                       <dd>{farmState.snapshot.player.shekelBalance}</dd>
                     </div>
-                    {marketScope !== "supplies" && <div>
+                    {(marketScope !== "supplies" || farmLevel >= 12) && <div>
                       <dt>
                         {marketScope === "produce" ? "Stored dates" : marketScope === "beer"
                           ? "Filled beer jars"
@@ -383,14 +383,14 @@ export default memo(function MarketDialog() {
                       >
                         NPC market
                       </Tabs.Trigger>
-                      {marketScope !== "supplies" && <Tabs.Trigger
+                      {(marketScope !== "supplies" || farmLevel >= 12) && <Tabs.Trigger
                         className={styles["manage-tabs-trigger"]}
                         value="player"
                       >
                         Player market
                       </Tabs.Trigger>}
                     </Tabs.List>
-                    {(["npc", "player"] as const).filter(market => marketScope !== "supplies" || market === "npc").map(market => (
+                    {(["npc", "player"] as const).filter(market => marketScope !== "supplies" || farmLevel >= 12 || market === "npc").map(market => (
                       <Tabs.Content
                         key={market}
                         value={market}
@@ -419,14 +419,14 @@ export default memo(function MarketDialog() {
                             >
                               Buy
                             </Tabs.Trigger>
-                            {marketScope !== "supplies" && <Tabs.Trigger
+                            {(marketScope !== "supplies" || farmLevel >= 12) && <Tabs.Trigger
                               className={styles["manage-tabs-trigger"]}
                               value="sell"
                             >
                               Sell
                             </Tabs.Trigger>}
                           </Tabs.List>
-                          {(["buy", "sell"] as const).filter(action => marketScope !== "supplies" || action === "buy").map(action => (
+                          {(["buy", "sell"] as const).filter(action => marketScope !== "supplies" || farmLevel >= 12 || action === "buy").map(action => (
                             <Tabs.Content
                               key={action}
                               value={action}
@@ -466,7 +466,7 @@ export default memo(function MarketDialog() {
                                 .map(item => {
                                   const quantityKey = `${market}:${action}:${item.itemKey}`;
                                   const purchaseQuantityLimit =
-                                    item.itemKey === "donkey"
+                                    (item.itemKey === "donkey" || item.itemKey === "butcherTools")
                                       ? 1
                                       : action === "buy" &&
                                           item.itemKey === "brewingVessels"
@@ -486,7 +486,7 @@ export default memo(function MarketDialog() {
                                       "donkey",
                                       "dates",
                                       "sesame",
-                                      "oil",
+                                      "oil", "wool", "yarn", "butcherTools",
                                       () =>
                                         farmState.snapshot.inventory.find(
                                           entry =>
@@ -574,7 +574,7 @@ export default memo(function MarketDialog() {
                                       key={item.itemKey}
                                     >
                                       <h3>
-                                        {(item.itemKey === "dates" || item.itemKey === "sesame") && <MarketItemIcon itemKey={item.itemKey} />}
+                                        {(item.itemKey === "dates" || item.itemKey === "sesame" || item.itemKey === "butcherTools") && <MarketItemIcon itemKey={item.itemKey} />}
                                         {item.itemKey === "donkey" && (
                                           <img
                                             src={FARM_SPRITES.donkey}
@@ -645,7 +645,7 @@ export default memo(function MarketDialog() {
                                         priceLabel={market === "player" ? "Asking price per item" : "Price per item"}
                                         label={action === "buy" ? "Quantity to buy" : "Quantity to sell"}
                                         value={marketQuantity} limit={quantityLimit}
-                                        disabled={marketTradePending || item.itemKey === "donkey" ||
+                                        disabled={marketTradePending || item.itemKey === "donkey" || item.itemKey === "butcherTools" ||
                                           (item.itemKey === "brewingVessels" && action === "buy" && missingBrewingJars === 0) ||
                                           (action === "sell" && storedQuantity === 0)}
                                         onChange={quantity => setMarketQuantities(current => ({ ...current, [quantityKey]: quantity }))}
@@ -681,7 +681,7 @@ export default memo(function MarketDialog() {
                                                 ? "Buying unavailable"
                                                 : availableStorage <
                                                     marketQuantity
-                                                  ? ["donkey", "brewingVessels", "bakingTools"].includes(item.itemKey)
+                                                  ? ["donkey", "brewingVessels", "bakingTools", "butcherTools"].includes(item.itemKey)
                                                     ? "Already owned"
                                                     : "Not enough storage"
                                                   : farmState.snapshot.player

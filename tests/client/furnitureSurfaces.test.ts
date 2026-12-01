@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { furnitureLayoutError, furnitureObstacles } from "../../src/game-core/home/furniture";
-import { furnitureAtPointer, furniturePosition, removeFurniture, replaceFurniture, tabletopLayoutError } from "../../src/game-core/home/furnitureSurfaces";
+import { furnitureAtPointer, furniturePosition, furnitureOrientation, removeFurniture, replaceFurniture, tabletopLayoutError } from "../../src/game-core/home/furnitureSurfaces";
 import { FurnitureLayoutSchema } from "../../src/schemas/homeFurniture";
 import type { FurniturePlacement } from "../../src/game-data/homeFurniture";
 
@@ -44,4 +44,25 @@ it("returns attached bowls when putting the table away, leaving floor furniture 
   const floor: FurniturePlacement = {key: "wooden-stool", x: 600, y: 600};
   expect(removeFurniture([...layout, floor], "wooden-table")).toEqual([floor]);
   expect(removeFurniture(layout, "clay-bowl")).toEqual([table, second]);
+});
+
+it("places a cushion on the floor or mat, carrying it with the moved and rotated mat", () => {
+  const mat: FurniturePlacement = { key: "reed-mat", x: 1050, y: 490 };
+  const cushion: FurniturePlacement = { key: "wool-cushion", surface: "mat", x: 105, y: 30 };
+  const room = [mat, cushion];
+  expect(FurnitureLayoutSchema.safeParse(room).success).toBe(true);
+  expect(furnitureLayoutError(room)).toBeNull();
+  const point = furniturePosition(cushion, room);
+  expect(furnitureAtPointer(cushion.key, point, "original", room).surface).toBe("mat");
+  const moved = replaceFurniture(room, { ...mat, x: 1070, y: 500 });
+  expect(furniturePosition(cushion, moved)).toEqual({ x: point.x + 20, y: point.y + 10 });
+  const rotated = replaceFurniture(room, { ...mat, orientation: "mirrored" });
+  expect(furnitureOrientation(cushion, rotated)).toBe("mirrored");
+  expect(furniturePosition(cushion, rotated)).toEqual({ x: 2 * mat.x - point.x, y: point.y });
+  expect(removeFurniture(room, "reed-mat")).toEqual([]);
+  expect(furnitureLayoutError([{ key: "wool-cushion", x: 850, y: 700 }])).toBeNull();
+  expect(tabletopLayoutError([cushion])).not.toBeNull();
+  expect(tabletopLayoutError([mat, { ...cushion, x: 1, y: 1 }])).not.toBeNull();
+  expect(FurnitureLayoutSchema.safeParse([{ ...cushion, key: "plain-jar" }]).success).toBe(false);
+  expect(FurnitureLayoutSchema.safeParse([{ ...cushion, surface: "table" }]).success).toBe(false);
 });

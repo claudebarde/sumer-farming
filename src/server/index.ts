@@ -1,3 +1,7 @@
+import { isCraftedFurniture } from "../game-data/homeFurniture";
+import { craftFurniture } from "./services/craftCushion";
+import { readFestival, registerFestival } from "./services/festivals";
+import { RegisterFestivalSchema } from "../schemas/festival";
 import { shearFlock } from "./services/shearFlock";
 import { ShearFlockSchema } from "../game-data/livestock";
 import { feedFlock } from "./services/feedFlock";
@@ -373,6 +377,19 @@ app.post("/api/home-furniture", async c => {
   finally{await client.end().catch(error=>console.error("Closing furniture connection failed",error));}
 });
 
+app.post("/api/home-furniture/craft/:key", async c => {
+  c.header("Cache-Control", "no-store");
+  const client=new Client({connectionString:c.env.HYPERDRIVE.connectionString});
+  try {
+    await client.connect();
+    const key = c.req.param("key");
+    if (!isCraftedFurniture(key)) return c.json({error:{message:"Unknown furnishing."}},400);
+    const result=await craftFurniture(createDatabase(client),c.get("developmentPlayer").id,key);
+    return result.ok?c.json(result.snapshot):c.json({error:{message:result.message}},409);
+  }catch(error){console.error("Furniture update failed",error);return c.json({error:{message:"Could not update your furniture. Please retry."}},503);}
+  finally{await client.end().catch(error=>console.error("Closing furniture connection failed",error));}
+});
+
 app.post("/api/decorations", async c => {
   c.header("Cache-Control", "no-store");
   const command=DecorationCommandSchema.safeParse(await c.req.json().catch(()=>null));
@@ -384,6 +401,26 @@ app.post("/api/decorations", async c => {
     return result.ok?c.json(result.snapshot):c.json({error:{message:result.message}},409);
   }catch(error){console.error("Decoration update failed",error);return c.json({error:{message:"Could not update your decoration. Please retry."}},503);}
   finally{await client.end().catch(error=>console.error("Closing decoration connection failed",error));}
+});
+
+app.get("/api/festival", async c => {
+  c.header("Cache-Control", "no-store");
+  const client = new Client({ connectionString: c.env.HYPERDRIVE.connectionString });
+  try { await client.connect(); return c.json(await readFestival(createDatabase(client), c.get("developmentPlayer").id)); }
+  catch (error) { console.error("Festival read failed", error); return c.json({ error: { message: "Could not load the festival." } }, 503); }
+  finally { await client.end(); }
+});
+app.post("/api/festival/register", async c => {
+  c.header("Cache-Control", "no-store");
+  const command = RegisterFestivalSchema.safeParse(await c.req.json().catch(() => null));
+  if (!command.success) return c.json({ error: { message: "Choose a valid festival." } }, 400);
+  const client = new Client({ connectionString: c.env.HYPERDRIVE.connectionString });
+  try {
+    await client.connect();
+    const result = await registerFestival(createDatabase(client), c.get("developmentPlayer").id, command.data.opensAt);
+    return result.ok ? c.json(result.data) : c.json({ error: { message: result.message } }, 409);
+  } catch (error) { console.error("Festival registration failed", error); return c.json({ error: { message: "Could not register. Please retry." } }, 503); }
+  finally { await client.end(); }
 });
 
 app.post("/api/neighbourhood/ziggurat/celebration", async c => {
@@ -746,10 +783,10 @@ app.post("/api/game/action", async c => {
           .with({ type: "hire_porter" }, command => hirePorter(database, { ...command, playerId: c.get("developmentPlayer").id }))
           .with({ type: "upgrade_building" }, command => upgradeBuilding(database, { ...command, playerId: c.get("developmentPlayer").id }))
           .with({ type: "destroy_building" }, command => destroyBuilding(database, { ...command, playerId: c.get("developmentPlayer").id }))
-          .with({ type: P.union("start_baking", "production_delivery", "shrine_offering") }, command => productionAction(database, { ...command, playerId: c.get("developmentPlayer").id }))
-          .with({ type: P.union("build_sheep_pen", "build_oil_mill", "build_granary", "build_brewery", "build_mill", "build_bread_oven", "build_small_shrine", "build_warehouse") }, command =>
+          .with({ type: P.union("start_spinning", "start_baking", "production_delivery", "shrine_offering") }, command => productionAction(database, { ...command, playerId: c.get("developmentPlayer").id }))
+          .with({ type: P.union("build_butcher_workshop", "build_spinning_workshop", "build_sheep_pen", "build_oil_mill", "build_granary", "build_brewery", "build_mill", "build_bread_oven", "build_small_shrine", "build_warehouse") }, command =>
             buildFarmBuilding(database, {
-              building: command.type === "build_sheep_pen" ? "sheepPen" : command.type === "build_oil_mill" ? "oilMill" : command.type === "build_warehouse" ? "warehouse" : command.type === "build_small_shrine" ? "smallShrine" : command.type === "build_bread_oven" ? "breadOven" : command.type === "build_mill" ? "mill" : command.type === "build_brewery" ? "brewery" : "granary",
+              building: command.type === "build_butcher_workshop" ? "butcherWorkshop" : command.type === "build_spinning_workshop" ? "spinningWorkshop" : command.type === "build_sheep_pen" ? "sheepPen" : command.type === "build_oil_mill" ? "oilMill" : command.type === "build_warehouse" ? "warehouse" : command.type === "build_small_shrine" ? "smallShrine" : command.type === "build_bread_oven" ? "breadOven" : command.type === "build_mill" ? "mill" : command.type === "build_brewery" ? "brewery" : "granary",
               playerId: c.get("developmentPlayer").id,
               target: command.target,
               expectedFarmVersion: command.expectedFarmVersion

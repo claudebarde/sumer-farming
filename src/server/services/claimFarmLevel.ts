@@ -58,11 +58,14 @@ export const claimFarmLevel = (database: Database, input: {
             if (take > 0) await setStoredQuantity(tx, farm.id, itemKey, quantity - take, new Date());
             remaining -= take;
           }
-        } else if (offering.source === "fish" || offering.source === "bread" || offering.source === "beer" || offering.source === "dates" || offering.source === "oil") {
+        } else if (offering.source === "fish" || offering.source === "bread" || offering.source === "beer" || offering.source === "dates" || offering.source === "oil" || offering.source === "yarn") {
           await setStoredQuantity(tx, farm.id, offering.source, (snapshot.inventory.find(i => i.itemKey === offering.source)?.quantity ?? 0) - offering.quantity, new Date());
         }
       }
       const [updated] = await tx.update(farms).set({ level: farm.level + 1,
+        ...(farm.level === 11 ? { progressionStats: {
+          ...snapshot.farm.progression!.stats, level12StartedAt: new Date(now).toISOString(), level12Work: { wool: 0, yarn: 0, harvests: 0 }
+        } } : {}),
         ...(farm.level === 10 ? { progressionStats: {
           ...snapshot.farm.progression!.stats, level11StartedAt: new Date(now).toISOString(), level11Work: { meals: 0, harvests: 0 }
         } } : {}),

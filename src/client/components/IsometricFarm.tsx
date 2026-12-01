@@ -1,4 +1,9 @@
-import { FEED_GRACE_MS } from "../../game-data/livestock";
+import { useFestival } from "./useFestival";
+import FestivalAttentionBadge from "./FestivalAttentionBadge";
+import AttentionBadge from "./AttentionBadge";
+import attentionStyles from "../styles/AttentionBadge.module.scss";
+import yarnIcon from "../../assets/sprite_assets/pngs/v2/isometric-test/wool-workshop/yarn-bundle.png";
+import { FEED_GRACE_MS, shearingProgress } from "../../game-data/livestock";
 import { notifySheepLosses } from "../game/sheepLossNotifications";
 import { FARM_SPRITES } from "../../assets/farmSprites";
 import WorkProgress from "./WorkProgress";
@@ -117,6 +122,7 @@ import { canVisitNeighbourhood, neighbourhoodTripActive } from "../game/phaser/n
 
 export default function IsometricFarm() {
   const [gameLoading, setGameLoading] = useState<GameLoadingState>("loading");
+  const [topBarReady, setTopBarReady] = useState(false);
   const navigationTooltip = useNavigationTooltip();
   const parent = useRef<HTMLDivElement>(null);
   const [mapElement, setMapElement] = useState<HTMLDivElement | null>(null);
@@ -185,7 +191,6 @@ export default function IsometricFarm() {
   const [neighbourhoodLeaderboardOpen, setNeighbourhoodLeaderboardOpen] = useState(false);
   const activeScene = useRef<IsometricFarmScene | IsometricMarketScene | NeighbourhoodScene | null>(null);
   const [location, setLocation] = useState<"farm" | "market">("farm");
-
   useEffect(() => {
     marketUiStore.getState().setLocation(location);
     levelUiStore.getState().setOpen(false);
@@ -224,6 +229,10 @@ export default function IsometricFarm() {
     return () => renderer?.setPalmConfirmationTarget(null);
   }, [palmTarget]);
   const [clock, setClock] = useState(() => Date.now());
+  const festival = useFestival(snapshot?.farm.id);
+  useEffect(() => {
+    scene.current?.setFestivalParticipation(festival?.status ?? null, festival?.offset ?? 0);
+  }, [festival, clock]);
   const [placementFarmer, setPlacementFarmer] = useState<IsoCell>(farmOrigin);
   const [roadPlan, setRoadPlan] = useState<readonly IsoCell[] | null>(null);
   const [roadError, setRoadError] = useState<string | null>(null);
@@ -326,13 +335,13 @@ export default function IsometricFarm() {
     if (!farm.farm.production.delivery && !canStoreBread(farm, id, Date.now())) return;
     const oven = farm.buildings.find(b => b.id === id);
     if (!oven) return;
-    const itemKey = oven.type === "oilMill" ? "oil" : oven.type === "brewery" ? "beer" : "bread";
+    const itemKey = oven.type === "spinningWorkshop" ? "yarn" : oven.type === "oilMill" ? "oil" : oven.type === "brewery" ? "beer" : "bread";
     submitting.current = true; setPending(true); setError(null);
     renderer.setPlantingSelection(null, true); renderer.clearSelection();
     const travel = async (target: IsoCell, building: IsoCell, carrying: boolean) => {
       const path = pickupPath(current.current!, renderer.farmerPosition(), target, Date.now());
       if (!path) throw new Error("No clear path to the loading tile.");
-      await new Promise<void>(resolve => window.setTimeout(resolve, renderer.presentMillDeliveryLeg(path, building, carrying, carrying && itemKey !== "bread", carrying && itemKey === "bread")));
+      await new Promise<void>(resolve => window.setTimeout(resolve, renderer.presentMillDeliveryLeg(path, building, carrying, carrying && (itemKey === "beer" || itemKey === "oil"), carrying && itemKey === "bread")));
       if (mounted.current) renderer.finishMillDeliveryLeg();
     };
     try {
@@ -447,6 +456,19 @@ export default function IsometricFarm() {
       accept.current(next); setKitchenOpen(false); renderer.clearSelection(); setInformation(null);
     } catch (cause) { setCookingError(cause instanceof Error ? cause.message : "Could not start cooking."); }
     finally { submitting.current = false; setPending(false); refresh.current(); }
+  };
+  const startSpinning = async () => {
+    const farm = current.current, renderer = scene.current;
+    if (!farm || !renderer || !information || submitting.current) return;
+    const workshop = buildingAt(farm, information.cell);
+    if (!workshop || workshop.type !== "spinningWorkshop") return;
+    submitting.current = true; setPending(true); setError(null);
+    const farmerPosition = renderer.farmerPosition(); renderer.clearSelection();
+    try {
+      const next = await executeGameCommand({ type: "start_spinning", buildingId: workshop.id, farmerPosition, expectedFarmVersion: farm.farm.version });
+      if (mounted.current) accept.current(next);
+    } catch (cause) { if (mounted.current) setError(cause instanceof Error ? cause.message : "Could not start spinning."); }
+    finally { submitting.current = false; if (mounted.current) { setPending(false); refresh.current(); } }
   };
   const startBaking = async () => {
     const farm = current.current, renderer = scene.current;
@@ -625,13 +647,17 @@ export default function IsometricFarm() {
         neighbourhoodScene.current = neighbourhood;
         game = new Phaser.Game({ type: Phaser.AUTO, parent: parent.current, transparent: true, scene: [renderer, market, neighbourhood, BackgroundMusicScene],
           callbacks: { postBoot: readyGame => {
-            if (!controller.signal.aborted) stopLoadingMonitor = monitorGameLoading(readyGame, [renderer, market, neighbourhood], setGameLoading);
+            if (!controller.signal.aborted) stopLoadingMonitor = monitorGameLoading(readyGame, [renderer, market, neighbourhood], state => {
+              setGameLoading(state);
+              // Reveal once per game mount, not again on tab recovery or scene switches.
+              if (state === "ready") setTopBarReady(true);
+            });
           } },
           scale: { mode: Phaser.Scale.RESIZE, width: "100%", height: "100%" }, input: { windowEvents: false }, render: { antialias: true } });
       }
       clearTimeout(deadline);
       const now = Date.now();
-      const due = [...next.crops.map(crop => nextCropTransition(crop, now) ?? 0), ...[...(next.farm.production.cooking ? [next.farm.production.cooking.startedAt, next.farm.production.cooking.completesAt] : []), ...Object.values(next.farm.production.baking).flatMap(job => [job.startedAt, job.completesAt]), ...millingJobs(next.farm).flatMap(job => [job.startedAt, job.completesAt]), next.farm.gathering?.completesAt, next.farm.production.planting?.nextStepAt, ...next.buildings.map(b => b.completesAt), ...next.improvements.filter(i => improvementWorkActive(i, now)).map(i => i.destroyCompletesAt ?? i.completesAt)]
+      const due = [...next.crops.map(crop => nextCropTransition(crop, now) ?? 0), ...[...(next.farm.production.cooking ? [next.farm.production.cooking.startedAt, next.farm.production.cooking.completesAt] : []), ...Object.values(next.farm.production.spinning ?? {}).flatMap(job => [job.startedAt, job.completesAt]), ...Object.values(next.farm.production.baking).flatMap(job => [job.startedAt, job.completesAt]), ...millingJobs(next.farm).flatMap(job => [job.startedAt, job.completesAt]), next.farm.gathering?.completesAt, next.farm.production.planting?.nextStepAt, ...next.buildings.map(b => b.completesAt), ...next.improvements.filter(i => improvementWorkActive(i, now)).map(i => i.destroyCompletesAt ?? i.completesAt)]
         .concat(Object.values(next.farm.production.brewing ?? {}).flatMap(job => [job.arrivedAt, job.startedAt, job.completesAt]), next.buildings.map(b => b.beerReadyAt ?? undefined))
         .filter((value): value is string => !!value).map(Date.parse), ...next.farm.roads.map(r => r.completesAt ?? 0),
         next.farm.production.porter?.job?.pickupAt ?? 0, next.farm.production.porter?.job?.completesAt ?? 0,
@@ -651,7 +677,7 @@ export default function IsometricFarm() {
     });
     marketUiStore.getState().setOpen(false);
     const load = async () => {
-      if (requestPending || submitting.current || document.visibilityState === "hidden") return;
+      if (requestPending || submitting.current || (game && document.visibilityState === "hidden")) return;
       requestPending = true;
       const startedAt = performance.now();
       try {
@@ -869,6 +895,7 @@ export default function IsometricFarm() {
   const openNeighbourhood = async () => {
     const farmId = current.current?.farm.id;
     if (!farmId || !current.current || !canVisitNeighbourhood(current.current, Date.now())) return;
+    cancelBuilding();
     neighbourhoodRequest.current?.abort();
     const controller = new AbortController(); neighbourhoodRequest.current = controller;
     setNeighbourhoodLoad("loading");
@@ -895,7 +922,8 @@ export default function IsometricFarm() {
   return <section className={styles.test} data-location={location} aria-label="Saved isometric farm preview">
     <div className={styles.gameContent} inert={gameLoading !== "ready"} aria-busy={gameLoading !== "ready"}>
     <Dialog.Root open={manageOpen} onOpenChange={openManagement}>
-    <GameTopBar snapshot={snapshot} clock={clock}
+
+    <GameTopBar snapshot={snapshot} clock={clock} entranceReady={topBarReady}
       onLevel={!snapshot || pending || roadPlan !== null || location !== "farm" || neighbourhoodOpen ? undefined : () => {
         cancelBuilding(); scene.current?.clearSelection(); setInformation(null); levelUiStore.getState().setOpen(true);
       }}
@@ -907,11 +935,12 @@ export default function IsometricFarm() {
     {location === "farm" && !neighbourhoodOpen && <>
       <div className={styles.manageControls}>
         <div className={styles.manageButtonRow}>
+
           <Tooltip.Provider delayDuration={300}>
             <Tooltip.Root {...navigationTooltip("manage")}>
               <Tooltip.Trigger asChild>
                 <Dialog.Trigger asChild>
-                  <button className={`${styles.manageButton} ${actionStyles.button} ${styles.manageIconButton}`} disabled={!snapshot || roadPlan !== null || decorationId !== null} aria-label="Manage"><BuildingActionIcon kind="manage" /><span className={styles.controlLabel}>Estate</span></button>
+                  <button className={`${styles.manageButton} ${actionStyles.button} ${styles.manageIconButton} ${attentionStyles.host}`} disabled={!snapshot || roadPlan !== null || decorationId !== null} aria-label="Manage"><AttentionBadge snapshot={snapshot} now={clock} /><BuildingActionIcon kind="manage" /><span className={styles.controlLabel}>Estate</span></button>
                 </Dialog.Trigger>
               </Tooltip.Trigger>
               <Tooltip.Portal><Tooltip.Content className={styles.navigationTooltip} side="bottom" sideOffset={6} collisionPadding={8}>Manage your estate<Tooltip.Arrow className={styles.navigationTooltipArrow} /></Tooltip.Content></Tooltip.Portal>
@@ -919,7 +948,7 @@ export default function IsometricFarm() {
             {(snapshot?.farm.progression?.level ?? 1) >= 7 && <Tooltip.Root {...navigationTooltip("neighbourhood")}>
               <Tooltip.Trigger asChild>
                 <span style={{ display: "inline-flex" }} tabIndex={neighbourhoodUnavailable ? 0 : undefined}>
-                <button style={{ pointerEvents: neighbourhoodUnavailable ? "none" : undefined }} className={`${styles.manageButton} ${actionStyles.button} ${styles.manageIconButton} ${styles.travelButton}`} disabled={neighbourhoodUnavailable || pending || decorationId !== null || placingBuilding || selection !== null || roadPlan !== null || neighbourhoodLoad === "loading"} aria-label="Neighbourhood" onClick={() => void wakeThen(() => void openNeighbourhood())}><BuildingActionIcon kind="neighbourhood" /><span className={styles.controlLabel}>Neighbours</span></button>
+                <button style={{ pointerEvents: neighbourhoodUnavailable ? "none" : undefined }} className={`${styles.manageButton} ${actionStyles.button} ${styles.manageIconButton} ${styles.travelButton} ${attentionStyles.host}`} disabled={neighbourhoodUnavailable || pending || decorationId !== null || placingBuilding || selection !== null || roadPlan !== null || neighbourhoodLoad === "loading"} aria-label="Neighbourhood" onClick={() => void wakeThen(() => void openNeighbourhood())}><FestivalAttentionBadge status={festival?.status ?? null} now={clock + (festival?.offset ?? 0)} /><BuildingActionIcon kind="neighbourhood" /><span className={styles.controlLabel}>Neighbours</span></button>
               </span>
               </Tooltip.Trigger>
               <Tooltip.Portal><Tooltip.Content className={styles.navigationTooltip} side="bottom" sideOffset={6} collisionPadding={8}>{neighbourhoodUnavailable ? snapshot?.farm.carriedItem ? "Empty your hands first." : "The farmer is busy." : "View your neighbourhood"}<Tooltip.Arrow className={styles.navigationTooltipArrow} /></Tooltip.Content></Tooltip.Portal>
@@ -928,7 +957,7 @@ export default function IsometricFarm() {
               <Tooltip.Trigger asChild>
                 <button className={`${styles.manageButton} ${actionStyles.button} ${styles.manageIconButton}`}
                   disabled={!snapshot || pending || decorationId !== null || roadBuilding || placingBuilding || selection !== null} aria-label="Build roads" aria-pressed={roadPlan !== null}
-                  onClick={() => { setRoadPlan(roadPlan === null ? [] : null); setRoadError(null); setManageOpen(false); setInformation(null); }}>
+                  onClick={() => { cancelBuilding(); setRoadPlan(roadPlan === null ? [] : null); setRoadError(null); setManageOpen(false); setInformation(null); }}>
                   <BuildingActionIcon kind="road" /><span className={styles.controlLabel}>Build roads</span>
                 </button>
               </Tooltip.Trigger>
@@ -1014,9 +1043,10 @@ export default function IsometricFarm() {
       <NeighbourhoodLeaderboardDialog open={neighbourhoodLeaderboardOpen} onOpenChange={setNeighbourhoodLeaderboardOpen} />}
     {neighbourhoodOpen && snapshot && <ZigguratDialog key={snapshot.farm.id} farmId={snapshot.farm.id} open={zigguratOpen} onOpenChange={setZigguratOpen} onState={updateZiggurat} />}
     {location === "market" && !neighbourhoodOpen && snapshot && !(snapshot.farm.production.livestock?.delivery && clock < snapshot.farm.production.livestock.delivery.completesAt) && <MarketStockSummary snapshot={snapshot} now={clock} />}
+    {snapshot && location === "farm" && !neighbourhoodOpen && !interiorOpen && Object.values(snapshot.farm.production.spinning ?? {}).map(job => <aside key={job.startedAt} className={styles.planting} aria-label="Spinning yarn"><WorkProgress icon={yarnIcon} label={clock < Date.parse(job.startedAt) ? "Collecting wool…" : "Spinning yarn…"} remainingSeconds={Math.max(0,Math.ceil((Date.parse(job.completesAt)-clock)/1000))} percentage={Math.max(0,Math.min(100,Math.round((clock-Date.parse(job.startedAt))/(Date.parse(job.completesAt)-Date.parse(job.startedAt))*100)))} /></aside>)}
     {!neighbourhoodOpen && snapshot?.farm.production.livestock?.shearing && clock < snapshot.farm.production.livestock.shearing.completesAt && <aside className={styles.planting} aria-label="Shearing flock">
       <WorkProgress icon={woolIcon} label={clock < snapshot.farm.production.livestock.shearing.shearsAt ? "Going to the sheep pen…" : clock < snapshot.farm.production.livestock.shearing.shearedAt ? "Shearing flock…" : "Storing wool…"}
-        details={`${snapshot.farm.production.livestock.shearing.quantity} wool`}
+        details={`${shearingProgress(snapshot.farm.production.livestock.shearing, clock).wool} wool`}
         remainingSeconds={Math.max(0, Math.ceil((snapshot.farm.production.livestock.shearing.completesAt - clock) / 1000))}
         percentage={Math.max(0, Math.min(100, Math.floor(100 * (clock - snapshot.farm.production.livestock.shearing.startedAt) / (snapshot.farm.production.livestock.shearing.completesAt - snapshot.farm.production.livestock.shearing.startedAt))))} />
     </aside>}
@@ -1094,7 +1124,7 @@ export default function IsometricFarm() {
         <button disabled={pending} onClick={() => { updateSelection(null); setError(null); }}>Cancel</button>
       </div>}
     </aside>}
-    {!gatherTarget && !decorationId && !neighbourhoodOpen && information && snapshot && selection === null && !error && !pending && (information.kind === "market" || information.kind === "farmReturn" || information.kind === "barleyMarket" || information.kind === "beerMarket" || information.kind === "bakingMarket" || information.kind === "produceMarket" || information.kind === "suppliesMarket"
+    {!gatherTarget && !decorationId && !neighbourhoodOpen && !Object.keys(snapshot?.farm.production.spinning ?? {}).length && information && snapshot && selection === null && !error && !pending && (information.kind === "market" || information.kind === "farmReturn" || information.kind === "barleyMarket" || information.kind === "beerMarket" || information.kind === "bakingMarket" || information.kind === "produceMarket" || information.kind === "suppliesMarket"
       ? <IsometricTravelPopup transparent={transparentBuildings.has("market")} onToggleTransparency={information.kind === "market" ? () => {
         const next = new Set(transparentBuildings);
         if (next.has("market")) next.delete("market"); else next.add("market");
@@ -1130,6 +1160,7 @@ export default function IsometricFarm() {
       onStore={storageId => void storeBarley(storageId)}
       onGather={itemKey => void gather(itemKey)}
       onMill={(recipe, worker) => void startMill(recipe, worker)}
+      onSpin={() => void startSpinning()}
       onBake={() => void startBaking()}
       onBreweryAction={action => void breweryAction(action)}
       onStoreBread={id => void storeBread(id)}

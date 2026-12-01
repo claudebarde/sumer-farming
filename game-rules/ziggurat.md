@@ -1,14 +1,14 @@
 ---
 title: Neighbourhood ziggurat
 status: construction-playable
-last_updated: 2026-10-28
+last_updated: 2026-11-28
 ---
 
 # Neighbourhood ziggurat
 
 > Interest registration, all four construction stages, donations and shared visual
 > deliveries, contribution leaderboard and cosmetic completion rewards are playable.
-> Festivals remain agreed plans and are not yet playable.
+> Festival registration, rewards, crop-growth benefits and the estate musician are implemented.
 
 ## An optional neighbourhood project
 
@@ -36,8 +36,8 @@ neighbours, adapting as eligible membership changes.
 
 Fundraising opens immediately when the third neighbour registers interest;
 there is no announcement waiting period. Expressing interest is free and does
-not grant contribution points or festival access. Actual donations determine
-those benefits. The participant list is not frozen.
+not grant contribution points or register a player for a festival. Construction
+donations earn points and qualify for the festival registration points bonus. The participant list is not frozen.
 
 Interest is saved and shared with the neighbourhood. You can withdraw it before
 fundraising opens. Duplicate requests count only once. Once fundraising opens,
@@ -208,29 +208,32 @@ or rank. The construction ranking remains based on contribution points.
 
 ## Benefits for contributors
 
-Every neighbour who makes an accepted construction contribution gains access to
-festivals once the ziggurat is complete, regardless of the size of their donation
-or their leaderboard rank.
+Every neighbour who makes an accepted construction contribution receives a 10%
+points bonus when registering for a festival at level 12. The size of the donation
+and leaderboard rank do not change that bonus. Construction participation is not
+required for festival registration.
 
 There is no permanent happiness-decay bonus. The ziggurat's gameplay benefits
 come through festivals.
 
 ## Festivals
 
-Festivals become available only after the ziggurat is complete. Only players
-level 10 and above can participate and receive their benefits.
+Festivals require level 12 and a completed neighbourhood ziggurat. Registration
+opens globally every 14 days, starting Thursday 3 December 2026 at 18:00 UTC.
+During the 48-hour window, each participant submits 6 bread, 6 beer and 4 date
+baskets together. This awards 124 points, or 136 for a construction contributor
+(10% bonus rounded to the nearest integer). Each occurrence requires registration.
 
-A later addition will let neighbours who missed construction make a donation to
-the completed ziggurat to gain festival access. Its cost and flow are not yet
-defined. These later donations are separate from construction contributions.
+The following 24 hours grant registered players 25% faster barley and sesame
+growth (1.25× speed), including crops already growing. Only time within the
+festival is accelerated; progress persists offline and after refreshing. Full
+festival growth takes 24 minutes for barley or 48 minutes for sesame. Sowing,
+harvesting, yields, date palms and barley’s ripe/withering durations are unchanged.
+A female lyre musician walks registered estates’ roads during the festival.
+The ziggurat popup remains the place to check dates and participation details.
 
-There will be one festival proposal at a time, without voting. Festival choices
-will rotate. The first festival will benefit crop growth; additional festival
-types and seasonal festivals may be introduced later.
-
-Festival rules will be designed separately after the building flow is settled.
-Durations, offerings, crop eligibility and the size of the growth benefit are
-not yet defined.
+See [the consolidated rules](../game-rules.md#festival-registration-and-estate-musician).
+Other festival types and seasonal celebrations remain future proposals.
 
 <!-- Editorial section: exclude from player-facing help. -->
 ## Editorial: proposals and decisions still to confirm
@@ -247,8 +250,6 @@ The following ideas were discussed but are **not approved rules**:
 - **Membership changes:** settle whether relocation is restricted during
   construction and how moving affects festival access and historical recognition.
   The previously discussed relocation lock has not been fully agreed.
-- **Post-construction donations:** define their cost and how they unlock festival
-  access for non-contributors; do not add them to construction leaderboard points.
 - **Festival expansion:** different celebrations could grant increased yields or
   gifts. God-specific themes, seasonal availability and reward rules need a later
   design discussion.
@@ -257,7 +258,8 @@ The following ideas were discussed but are **not approved rules**:
 
 The former founding-only eligibility, reserved material shares, qualification
 thresholds and permanent 10% slower happiness decay are superseded by open
-level-10 participation, construction ranking and festival access for contributors.
+level-10 construction participation and construction ranking. Festival access now
+uses separate level-12 registration, with bonus points for construction contributors.
 The former automatic opening and 48-hour announcement are superseded by three
 explicit expressions of interest followed by immediate fundraising.
 

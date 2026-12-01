@@ -47,6 +47,7 @@ export const withoutBuildingState = (snapshot: FarmSnapshot, buildingId: string)
   return {
     production: { ...snapshot.farm.production,
       pending: omit(snapshot.farm.production.pending),
+      spinning: omit(snapshot.farm.production.spinning ?? {}),
       baking: omit(snapshot.farm.production.baking),
       brewing: omit(snapshot.farm.production.brewing ?? {}),
       buildingUpgrades: omit(snapshot.farm.production.buildingUpgrades ?? {}),

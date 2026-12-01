@@ -10,7 +10,7 @@ import { advanceFarmLifecycle } from "./farmLifecycle";
 
 import { loadMarketItemStorage, removeFromMarketItemStorage } from "./marketItemStorage";
 
-const projectProgress = (project: typeof zigguratProjects.$inferSelect | undefined, now: Date) => {
+export const projectProgress = (project: typeof zigguratProjects.$inferSelect | undefined, now: Date) => {
   if (!project?.fundraisingOpenedAt) return { state: { type: "interest" as const }, funded: emptyMaterials() };
   let openedAt = project.fundraisingOpenedAt.toISOString();
   for (let stage = 0; stage < ZIGGURAT_STAGES.length; stage++) {

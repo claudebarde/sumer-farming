@@ -1,3 +1,4 @@
+import { cropGrowthFraction } from "../../game-core/farm/festivalGrowth";
 import { isFarmerBusyMessage } from "./farmerBusyMessage";
 import { currentCropWork } from "../../game-data/cropWork";
 import { useRef, useState } from "react";
@@ -53,7 +54,7 @@ export default function SesameCropContent(props: Props) {
   const job = currentCropWork(snapshot.farm.production, now);
   if (job?.cropId === crop.id && !job.settled) return job.action === "harvest"
     ? <PalmHarvestProgress job={job} now={now} /> : <PalmPlantingProgress job={job} now={now} />;
-  const start = Date.parse(crop.plantedAt), end = Date.parse(crop.growthCompletesAt);
-  return now < end ? <CropGrowthProgress percentage={(now - start) / (end - start) * 100} remainingMs={end - now} label="Sesame growing" />
+  const end = Date.parse(crop.growthCompletesAt);
+  return now < end ? <CropGrowthProgress percentage={cropGrowthFraction(crop, now) * 100} remainingMs={end - now} label="Sesame growing" />
     : <div className={popupStyles.popupActions}><SesameAction {...props} action="harvest" /></div>;
 }

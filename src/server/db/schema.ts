@@ -1,3 +1,4 @@
+import type { FestivalGrowth } from "../../game-core/farm/festivalGrowth";
 import { DEFAULT_HOME_APPEARANCE, type HomeAppearance } from "../../schemas/homeAppearance";
 import { emptyFarmerSleep, type FarmerSleep } from "../../game-data/farmerSleep";
 import type { NpcRequestDefinition } from "../../game-data/npcRequests";
@@ -381,7 +382,7 @@ export const farms = pgTable(
       "farms_happiness_in_range",
       sql`${table.happiness} >= 0 AND ${table.happiness} <= 100`
     ),
-    check("farms_level_valid", sql`${table.level} >= 1 AND ${table.level} <= 12`),
+    check("farms_level_valid", sql`${table.level} >= 1 AND ${table.level} <= 13`),
     check(
       "farms_carried_item_quantity_in_range",
       sql`${table.carriedItemQuantity} >= 0 AND ${table.carriedItemQuantity} <= CASE WHEN ${table.carriedItemKey} = 'barley' THEN ${sql.raw(String(MAX_BATCH_HARVEST_FIELDS * CROP_DEFINITIONS.barley.harvestYield))} ELSE ${sql.raw(String(FARMER_CARRY_CAPACITY))} END`
@@ -441,6 +442,7 @@ export const farmCrops = pgTable(
       .notNull()
       .references(() => farms.id, { onDelete: "cascade" }),
     cropKey: varchar("crop_key", { length: 50 }).$type<CropKey>().notNull(),
+    festivalGrowth: jsonb("festival_growth").$type<FestivalGrowth>(),
     decayEligible: boolean("decay_eligible").notNull().default(false),
     column: integer("column").notNull(),
     row: integer("row").notNull(),
@@ -623,3 +625,14 @@ export const zigguratRewards = pgTable("ziggurat_rewards", {
   awardedAt: timestamp("awarded_at", { withTimezone: true }).notNull(),
   objectId: uuid("object_id").references(() => farmObjects.id, { onDelete: "set null" })
 }, table => [unique("ziggurat_reward_once").on(table.playerId, table.neighbourhoodId)]);
+
+/** One immutable receipt per player and global festival occurrence. */
+export const festivalRegistrations = pgTable("festival_registrations", {
+  playerId: uuid("player_id").notNull().references(() => players.id, { onDelete: "cascade" }),
+  neighbourhoodId: uuid("neighbourhood_id").notNull().references(() => neighbourhoods.id),
+  opensAt: timestamp("opens_at", { withTimezone: true }).notNull(),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+  registeredAt: timestamp("registered_at", { withTimezone: true }).notNull(),
+  points: integer("points").notNull()
+}, table => [primaryKey({ columns: [table.playerId, table.opensAt] })]);

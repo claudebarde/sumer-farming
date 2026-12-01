@@ -1,3 +1,6 @@
+import uruk from "../../../assets/sprite_assets/pngs/v2/isometric-test/home-interior/furniture/uruk-diamond-rug.png";
+import eanna from "../../../assets/sprite_assets/pngs/v2/isometric-test/home-interior/furniture/eanna-zigzag-rug.png";
+import cushion from "../../../assets/sprite_assets/pngs/v2/isometric-test/home-interior/furniture/wool-cushion.png";
 import myrtle from "../../../assets/sprite_assets/pngs/v2/isometric-test/home-interior/furniture/potted-myrtle.png";
 import { ACHIEVEMENT_ARTWORK } from "./achievementArtwork";
 import kitchen from "../../../assets/sprite_assets/pngs/v2/isometric-test/kitchen/kitchen-interior-matched.png";
@@ -8,4 +11,4 @@ import basket from "../../../assets/sprite_assets/pngs/v2/isometric-test/home-in
 import jar from "../../../assets/sprite_assets/pngs/v2/isometric-test/home-interior/furniture/plain-jar.png";
 import bowl from "../../../assets/sprite_assets/pngs/v2/isometric-test/home-interior/furniture/clay-bowl.png";
 import type { FurnitureKey } from "../../../game-data/homeFurniture";
-export const FURNITURE_ARTWORK: Record<FurnitureKey, string> = { "potted-myrtle": myrtle, ...ACHIEVEMENT_ARTWORK, "indoor-kitchen": kitchen, "reed-mat": mat, "wooden-stool": stool, "wooden-table": table, "woven-basket": basket, "woven-basket-2": basket, "plain-jar": jar, "clay-bowl": bowl, "clay-bowl-2": bowl };
+export const FURNITURE_ARTWORK: Record<FurnitureKey, string> = { "uruk-diamond-rug": uruk, "eanna-zigzag-rug": eanna, "wool-cushion": cushion, "potted-myrtle": myrtle, ...ACHIEVEMENT_ARTWORK, "indoor-kitchen": kitchen, "reed-mat": mat, "wooden-stool": stool, "wooden-table": table, "woven-basket": basket, "woven-basket-2": basket, "plain-jar": jar, "clay-bowl": bowl, "clay-bowl-2": bowl };

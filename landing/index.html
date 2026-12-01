@@ -6,13 +6,14 @@
   <meta name="theme-color" content="#f6e3d9">
   <meta name="description" content="Fields of Sumer is a farming game in development, set on the rivers of ancient Mesopotamia.">
   <title>Fields of Sumer</title>
-  <link rel="preload" as="image" href="./assets/homecoming.webp" fetchpriority="high">
+  <link rel="preload" as="image" href="./assets/homecoming.webp" media="(orientation: landscape)" fetchpriority="high">
+  <link rel="preload" as="image" href="./assets/homecoming-mobile.webp" media="(orientation: portrait)" fetchpriority="high">
   <style>
     * { box-sizing: border-box; }
     html, body { margin: 0; }
     body { color: #4a3020; background: #f6e3d9; font-family: Georgia, serif; }
     main { position: relative; isolation: isolate; min-height: 100vh; min-height: 100svh; overflow: hidden; }
-    .scene { position: absolute; inset: 0; z-index: -1; }
+    .scene { position: absolute; inset: 0; z-index: -1; background: center / cover url('./assets/homecoming.webp'); }
     video { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
     header { position: absolute; top: 8%; left: 30%; right: 20%; text-align: center;
       --title-delay: 2.4s; --title-duration: 2.2s; }
@@ -36,12 +37,10 @@
     button[data-paused] span { width: 0; height: 0; border: solid transparent;
       border-width: 8px 0 8px 12px; border-left-color: currentColor; margin-left: 2px; }
     @media (orientation: portrait) {
-      main { background: linear-gradient(#ece2ef, #f9e5db 48%, #fce3c5); }
-      .scene { top: auto; height: min(100%, 125vw); }
-      .scene::after { content: ''; position: absolute; inset: -1px 0 auto; height: 15%;
-        background: linear-gradient(#f9e5db, transparent); pointer-events: none; }
-      video { object-position: 28% center; }
-      header { top: max(8%, env(safe-area-inset-top)); left: 8%; right: 8%; }
+      .subtitle-line { display: block; }
+      .subtitle-line::first-letter { text-transform: uppercase; }
+      .scene { background-image: url('./assets/homecoming-mobile.webp'); }
+      header { top: max(4.5%, env(safe-area-inset-top)); left: 8%; right: 8%; }
     }
     @media (prefers-reduced-motion: reduce) { h1, header p { animation: none; } }
   </style>
@@ -49,7 +48,7 @@
 <body>
   <main>
     <div class="scene">
-      <video muted loop playsinline preload="none" poster="./assets/homecoming.webp"
+      <video muted loop playsinline preload="none"
         aria-label="A farmer brushes golden barley beside a winding path home. Small boats pass on the river beneath a distant ziggurat."></video>
     </div>
     <header>
@@ -57,8 +56,8 @@
         <img src="./assets/fields-of-sumer.webp" alt="Fields of Sumer">
         <img class="cuneiform" src="./assets/fields-of-sumer-cuneiform.png" width="840" height="153" lang="sux" alt="𒀀𒊮 𒆠𒂗𒄀𒊏">
       </h1>
-      <p>Come home to your fields on the banks of the Euphrates.
-        <span class="development-status">In development.</span></p>
+      <p><span class="subtitle-line">Come home to your fields</span> <span class="subtitle-line">on the banks of the Euphrates</span>
+        <span class="development-status">In development</span></p>
     </header>
     <audio src="./assets/background-music.mp3" loop preload="none"></audio>
     <div class="controls">
@@ -70,6 +69,11 @@
     const video = document.querySelector('video');
     const control = document.querySelector('#motion-control');
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const portrait = matchMedia('(orientation: portrait)');
+    let sceneTime = 0;
+    function sceneAsset(extension) {
+      return './assets/homecoming' + (portrait.matches ? '-mobile.' : '.') + extension;
+    }
     function updateControl() {
       const label = video.paused ? 'Play landscape animation' : 'Pause landscape animation';
       control.toggleAttribute('data-paused', video.paused);
@@ -77,14 +81,29 @@
       control.title = label;
     }
     function play() {
-      if (!video.hasAttribute('src')) video.src = './assets/homecoming.mp4';
+      if (!video.hasAttribute('src')) {
+        video.src = sceneAsset('mp4');
+        if (sceneTime) video.currentTime = sceneTime;
+      }
       video.play().catch(updateControl);
     }
+    function selectScene(shouldPlay) {
+      if (video.readyState >= HTMLMediaElement.HAVE_METADATA) sceneTime = video.currentTime;
+      video.poster = sceneAsset('webp');
+      if (video.hasAttribute('src')) {
+        video.removeAttribute('src');
+        video.load();
+      }
+      control.hidden = false;
+      updateControl();
+      if (shouldPlay) play();
+    }
+    portrait.addEventListener('change', () => selectScene(!video.paused));
     control.hidden = false;
     control.addEventListener('click', () => video.paused ? play() : video.pause());
     video.addEventListener('play', updateControl);
     video.addEventListener('pause', updateControl);
-    video.addEventListener('error', () => { control.hidden = true; });
+    video.addEventListener('error', () => { if (video.error) control.hidden = true; });
     reducedMotion.addEventListener('change', () => { if (reducedMotion.matches) video.pause(); });
     const music = document.querySelector('audio');
     const musicControl = document.querySelector('#music-control');
@@ -150,7 +169,7 @@
     }
     document.addEventListener('click', retryMusicOnGesture);
     document.addEventListener('keydown', retryMusicOnGesture);
-    if (!reducedMotion.matches) play();
+    selectScene(!reducedMotion.matches);
     applyMusicSettings();
   </script>
 </body>

@@ -166,7 +166,8 @@ export const buildFarmBuilding = (
             };
           }
 
-          if (buildingType === "sheepPen" && farm.level < 12) return { type: "rule_error", rule: { type: "level_required", level: 12 } };
+          if (buildingType === "butcherWorkshop" && farm.level < 13) return { type: "rule_error", rule: { type: "level_required", level: 13 } };
+          if ((buildingType === "sheepPen" || buildingType === "spinningWorkshop") && farm.level < 12) return { type: "rule_error", rule: { type: "level_required", level: 12 } };
 
           if (farm.gatheringItemKey !== null) {
             return { type: "rule_error", rule: { type: "farmer_busy" } };

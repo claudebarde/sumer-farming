@@ -4,11 +4,11 @@ import type { FarmSnapshot } from "../../../schemas/farm";
 import { farmerProductionJob } from "../../../game-core/farm/farmerProduction";
 import { isometricPlantingPose } from "./isometricPlanting";
 import type { InventoryItemKey } from "../../../game-data/inventoryItems";
-export type FarmerActivityItem = "oil" | "barley" | "sesame" | "flour" | "brewersGroats" | "reed" | "clay" | "fish" | "road" | "canal" | "bread" | "beer" | "dates" | "stool" | "pickaxe" | "water";
+export type FarmerActivityItem = "yarn" | "wool" | "oil" | "barley" | "sesame" | "flour" | "brewersGroats" | "reed" | "clay" | "fish" | "road" | "canal" | "bread" | "beer" | "dates" | "stool" | "pickaxe" | "water";
 export type FarmerActivity = { readonly label: string; readonly item?: FarmerActivityItem; readonly quantity?: number };
 const activity = (label: string, item?: FarmerActivityItem, quantity?: number): FarmerActivity => ({ label, item, quantity });
 const carriedIcons: Partial<Record<InventoryItemKey, FarmerActivityItem>> = {
-  barley: "barley", flour: "flour", brewersGroats: "brewersGroats", reed: "reed", clay: "clay",
+  wool: "wool", yarn: "yarn", oil: "oil", barley: "barley", flour: "flour", brewersGroats: "brewersGroats", reed: "reed", clay: "clay",
   fish: "fish", bread: "bread", beer: "beer", dates: "dates", sesame: "sesame", water: "water",
 };
 
@@ -31,6 +31,7 @@ export const farmerActivity = (snapshot: FarmSnapshot, now: number, walking = fa
     const milling = farmerMillingJob(farm, now);
     return milling && Date.parse(milling.startedAt) > now ? activity("Collecting", milling.recipe === "oil" ? "sesame" : "barley") : activity("Milling", milling?.recipe === "oil" ? "oil" : "flour");
   }
+  if (job?.type === "spinning") return activity(now < Date.parse(farm.production.spinning![job.buildingId]!.startedAt) ? "Collecting" : "Spinning", now < Date.parse(farm.production.spinning![job.buildingId]!.startedAt) ? "wool" : "yarn");
   if (job?.type === "baking") return activity("Baking", "bread");
   if (job?.type === "brewing") return activity("Brewing", "beer");
   if (farm.fishing) return activity("Fishing", "fish");

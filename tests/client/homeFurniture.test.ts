@@ -29,7 +29,7 @@ it("permits an empty house and rejects invalid saves", () => {
 });
 it("offers starter furniture, the indoor kitchen and achievement artwork, with two distinct baskets", async () => {
   const { HOME_FURNITURE } = await import("../../src/game-data/homeFurniture");
-  expect(HOME_FURNITURE).toHaveLength(14);
+  expect(HOME_FURNITURE).toHaveLength(17);
   expect(HOME_FURNITURE.filter(item => item.key.startsWith("woven-basket"))).toHaveLength(2);
   expect(SaveFurnitureSchema.safeParse({ revision: 0, items: [{ key: "reed-bed", x: 500, y: 350 }] }).success).toBe(false);
   expect(SaveFurnitureSchema.safeParse({ revision: 0, items: [{ key: "painted-jar", x: 850, y: 700 }] }).success).toBe(false);

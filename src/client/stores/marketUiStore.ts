@@ -6,17 +6,18 @@ export const MARKET_TITLES: Record<MarketScope, string> = {
 };
 /** Stable ordering within the supplies catalogue. */
 export const suppliesMarketBuyOrder = (itemKey: string): number =>
-  ({ emptyBeerJar: 0, bakingTools: 1, brewingVessels: 2, donkey: 3 }[itemKey] ?? 4);
+  ({ emptyBeerJar: 0, bakingTools: 1, brewingVessels: 2, donkey: 3, butcherTools: 4 }[itemKey] ?? 5);
 export const marketIncludesItem = (
   scope: MarketScope,
   itemKey: string,
   trade?: { readonly market: "npc" | "player"; readonly action: "buy" | "sell" }
 ): boolean =>
   scope === itemKey ||
+  (scope === "supplies" && (itemKey === "wool" || itemKey === "yarn")) ||
   (scope === "produce" && (itemKey === "dates" || itemKey === "sesame" || itemKey === "oil")) ||
   (scope === "bread" && itemKey === "flour") ||
   (scope === "beer" && itemKey === "brewersGroats") ||
-  (scope === "supplies" && ["emptyBeerJar", "brewingVessels", "bakingTools", "donkey"].includes(itemKey) &&
+  (scope === "supplies" && ["butcherTools", "emptyBeerJar", "brewingVessels", "bakingTools", "donkey"].includes(itemKey) &&
     (!trade || (trade.market === "npc" && trade.action === "buy")));
 
 

@@ -7,7 +7,7 @@ import { setStoredQuantity } from "./physicalStorage";
 import { productionOutputFits, OUTPUT_FULL_MESSAGE } from "../../game-core/farm/productionOutputCapacity";
 import { porterReserved, porterStorageReservation } from "../../game-data/porter";
 import { Data, Effect } from "effect";
-import { BREAD_RECIPE, type ProductionState } from "../../game-data/production";
+import { BREAD_RECIPE, SPINNING_RECIPE, type ProductionState } from "../../game-data/production";
 import { SHRINE_UNLOCK_LEVEL, SHRINE_OFFERING_QUANTITY, SHRINE_BLESSING_DURATION_MS, shrineBlessingActive } from "../../game-data/shrine";
 import { happinessCreditStart, happinessDecayElapsed } from "../../game-core/farm/wellbeing";
 import type { GameCommand } from "../../schemas/gameCommands";
@@ -20,7 +20,7 @@ import { activeBuildingUpgrade, buildingLevel, buildingProductionMultiplier } fr
 export class ProductionRuleError extends Data.TaggedError("ProductionRuleError")<{ readonly message: string }> {}
 export class ProductionPersistenceError extends Data.TaggedError("ProductionPersistenceError")<{ readonly cause: unknown }> {}
 
-export const productionAction = (database: Database, input: Extract<GameCommand, { type: "start_baking" | "production_delivery" | "shrine_offering" }> & { readonly playerId: string }) => Effect.gen(function* () {
+export const productionAction = (database: Database, input: Extract<GameCommand, { type: "start_spinning" | "start_baking" | "production_delivery" | "shrine_offering" }> & { readonly playerId: string }) => Effect.gen(function* () {
   const result = yield* Effect.tryPromise({
     try: () => database.transaction(async tx => {
       const fail = (message: string) => new ProductionRuleError({ message });
@@ -56,6 +56,18 @@ export const productionAction = (database: Database, input: Extract<GameCommand,
         const credit = happinessDecayElapsed(current!.happinessCheckedAt.getTime(), now, state.shrineBlessing, sleepIntervals(current!.sleep));
         await tx.update(farms).set({ happinessCheckedAt: new Date(happinessCreditStart(now, credit, sleepIntervals(current!.sleep))) }).where(eq(farms.id, farm.id));
         production = { ...state, shrineBlessing: { buildingId: input.buildingId, item: input.item, startedAt: new Date(now).toISOString(), expiresAt: new Date(now + SHRINE_BLESSING_DURATION_MS).toISOString() } };
+      } else if (input.type === "start_spinning") {
+        if ((snapshot.farm.progression?.level ?? 1) < 12) return fail("Unlock at level 12.");
+        const workshop = snapshot.buildings.find(b => b.id === input.buildingId && b.type === "spinningWorkshop" && Date.parse(b.completesAt) <= now);
+        if (!workshop) return fail("Choose a completed spinning workshop.");
+        if (!productionOutputFits(snapshot.farm, workshop.id, SPINNING_RECIPE.output)) return fail(OUTPUT_FULL_MESSAGE);
+        const wool = snapshot.inventory.find(i => i.itemKey === "wool")?.quantity ?? 0;
+        if (wool < SPINNING_RECIPE.wool) return fail("Need 2 wool.");
+        const preparation = planProductionJourney(snapshot, workshop.id, now, input, "spinning");
+        if (!preparation) return fail("The workshop needs an accessible loading tile.");
+        await setStoredQuantity(tx, farm.id, "wool", wool - SPINNING_RECIPE.wool, new Date(now));
+        const startsAt = productionArrivalAt(preparation);
+        production = { ...state, spinning: { ...state.spinning, [workshop.id]: { preparation, startedAt: new Date(startsAt).toISOString(), completesAt: new Date(startsAt + SPINNING_RECIPE.durationMs).toISOString(), output: SPINNING_RECIPE.output } } };
       } else if (input.type === "start_baking") {
         const oven = snapshot.buildings.find(b => b.id === input.buildingId && b.type === "breadOven" && Date.parse(b.completesAt) <= now);
         if (!oven) return fail("Choose a completed Bread Oven.");

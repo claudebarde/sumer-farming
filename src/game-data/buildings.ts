@@ -2,14 +2,14 @@ import { z } from "zod";
 
 import type { InventoryItemKey } from "./inventoryItems";
 
-export const farmBuildingTypes = ["sheepPen", "granary", "brewery", "mill", "oilMill", "breadOven", "smallShrine", "warehouse"] as const;
+export const farmBuildingTypes = ["butcherWorkshop", "spinningWorkshop", "sheepPen", "granary", "brewery", "mill", "oilMill", "breadOven", "smallShrine", "warehouse"] as const;
 
 export const FarmBuildingTypeSchema = z.enum(farmBuildingTypes);
 
 export type FarmBuildingType = z.infer<typeof FarmBuildingTypeSchema>;
 
 // Estate-level caps; future progression can supply higher limits here.
-export const FARM_BUILDING_LIMITS: Readonly<Partial<Record<FarmBuildingType, number>>> = { sheepPen: 1, granary: 1, smallShrine: 1, warehouse: 1 };
+export const FARM_BUILDING_LIMITS: Readonly<Partial<Record<FarmBuildingType, number>>> = { butcherWorkshop: 1, spinningWorkshop: 1, sheepPen: 1, granary: 1, smallShrine: 1, warehouse: 1 };
 
 // Shared construction balance for both level-6 processing buildings.
 const PROCESSING_BUILDING_CONSTRUCTION = {
@@ -25,6 +25,8 @@ export const BREAD_OVEN_DEFINITION = {
 } as const;
 
 export const FARM_BUILDING_DEFINITIONS = {
+  butcherWorkshop: { footprint: { columns: 2, rows: 2 }, constructionDurationMs: 3 * 60_000, barleyStorageBonus: 0, materials: { clay: 6, reed: 2 } },
+  spinningWorkshop: { footprint: { columns: 2, rows: 2 }, constructionDurationMs: 3 * 60_000, barleyStorageBonus: 0, materials: { clay: 6, reed: 2 } },
   sheepPen: { footprint: { columns: 2, rows: 2 }, constructionDurationMs: 3 * 60_000, barleyStorageBonus: 0, materials: { clay: 6 } },
   warehouse: {
     footprint: { columns: 2, rows: 2 },
@@ -69,4 +71,4 @@ export const FARM_BUILDING_DEFINITIONS = {
   }
 >;
 
-export const buildingShekelCost = (type: FarmBuildingType): number => type === "sheepPen" ? 60 : 0;
+export const buildingShekelCost = (type: FarmBuildingType): number => type === "butcherWorkshop" ? 40 : (type === "sheepPen" || type === "spinningWorkshop") ? 60 : 0;
